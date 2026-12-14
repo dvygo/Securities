@@ -2,7 +2,7 @@
 // premarket/normalize/databento_norm.hpp -- a Databento definition file to canonical rows.
 //
 // Input is only ever DBN: the venue's day folder, data/YYYYMMDD/<MIC>/*.dbn[.zst], holding
-// premarket's own live-replay download or an operator's file dropped there by hand. Files are
+// securities' own live-replay download or an operator's file dropped there by hand. Files are
 // read in name order; a file whose schema is not `definition`, or whose dataset is not the
 // venue's, is skipped with a line in the log; instruments are deduplicated on instrument_id
 // across all files, first file wins.

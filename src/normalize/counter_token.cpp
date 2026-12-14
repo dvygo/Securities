@@ -260,7 +260,7 @@ void require_current(const Json& doc, const fs::path& path) {
     if (version == MANIFEST_VERSION) return;
     if (version < MANIFEST_VERSION)
         throw ManifestCorrupt(path.string() + " is a 7.x manifest (version " + std::to_string(version) +
-                              "). Run `premarket migrate-state --reason \"...\"` once to move this data tree to v8.");
+                              "). Run `securities migrate-state --reason \"...\"` once to move this data tree to v8.");
     throw ManifestCorrupt(path.string() + " is manifest version " + std::to_string(version) + "; this build reads " +
                           std::to_string(MANIFEST_VERSION));
 }

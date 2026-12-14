@@ -1,5 +1,5 @@
 #pragma once
-// A throwaway premarket tree for tests: data/, contracts/, logs/, reports/, baskets/ and
+// A throwaway securities tree for tests: data/, contracts/, logs/, reports/, baskets/ and
 // sinks/ under a fresh temp directory, plus a v8 config.ini naming them, installed as the
 // process's configuration. Every test that touches disk builds one, so no test depends on
 // another's files or on the machine it runs on.

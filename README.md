@@ -8,7 +8,7 @@ US venues come from Databento (`GLBX.MDP3`, `EQUS.MINI`, `OPRA.PILLAR`). India
 comes from NSE's own contract masters or Fyers for `XNSE`, from MCX's contract
 file or Fyers for `XIMC`, and from Fyers for `XBOM`.
 
-The pipeline, `premarket`, runs in three stages:
+The pipeline, `securities`, runs in three stages:
 
 1. **download** each venue's contract master;
 2. **normalize** every venue into one schema and assign a stable, cross-venue
@@ -16,11 +16,12 @@ The pipeline, `premarket`, runs in three stages:
 3. **load** the day into its consumers -- ClickHouse, the Postgres symbol
    master, MDF's token map -- through named sinks.
 
-Since 8.0.0 `premarket` is a single C++20 binary for Ubuntu 22.04. Docker is
-used to build it and never to run it: a host needs only the release tarball and
-`tzdata`. 8.0.0 reads the numbering state and the manifests of 7.x after a
-one-time `premarket migrate-state`, and numbers every venue exactly as 7.0.0
-did (see [RUNBOOK.md, "Upgrading from 7.x"](RUNBOOK.md#upgrading-from-7x)).
+Since 8.0.0 the pipeline is a single C++20 binary for Ubuntu 22.04, called
+`premarket` in 8.x and `securities` from 9.0.0. Docker is used to build it and
+never to run it: a host needs only the release tarball and `tzdata`, and root
+installs it into `/root/Securities`. It reads the numbering state and the
+manifests of 7.x after a one-time `securities migrate-state`, and numbers every
+venue exactly as 7.0.0 did (see [RUNBOOK.md, "Upgrading from 7.x"](RUNBOOK.md#upgrading-from-7x)).
 
 Design decisions and their reasons are in
 [`docs/DESIGN/OLD-DATE-PROCESSING.md`](docs/DESIGN/OLD-DATE-PROCESSING.md).
@@ -44,7 +45,7 @@ Design decisions and their reasons are in
 ## Building
 
 ```bash
-./build.sh             # configure, build, run the tests -> build/premarket
+./build.sh             # configure, build, run the tests -> build/securities
 ./build.sh sanitize    # the tests again under AddressSanitizer + UBSan
 ./build.sh shell       # a shell in the build image, repo at /src
 packaging/release.sh   # the release tarball, tested on a bare ubuntu:22.04 -> dist/<version>/
@@ -54,15 +55,16 @@ The first run builds `securities-build:22.04` from `docker/build.Dockerfile`
 (Ubuntu 22.04, clang 18, libc++, CMake 3.30.5, databento-cpp 0.69.0, DuckDB
 1.5.5, cpp-httplib 0.62.0, nlohmann/json 3.12.0, HH date 3.0.5, doctest 2.4.12,
 and libpq from PostgreSQL 18.6, linked statically). The binary links libc++
-statically and has no built-in library path: a release ships every library it
-loads beyond glibc (DuckDB, OpenSSL 3, zlib, zstd, libstdc++, libgcc_s) in
-`libs/`, and the installed `bin/premarket` launcher sets `LD_LIBRARY_PATH` to
-that directory before starting `libexec/premarket`.
+statically. A release ships every library it loads beyond glibc (DuckDB,
+OpenSSL 3, zlib, zstd, libstdc++, libgcc_s) in `lib/`,
+and `bin/securities` finds them there through its DT_RPATH (`$ORIGIN/../lib`):
+no launcher, no `LD_LIBRARY_PATH`, no `ldconfig`. `install.sh`, run as root,
+copies both into `/root/Securities`.
 
 ## Running
 
 ```
-premarket --config=/abs/config.ini [--keys=/abs/keys.ini] <command> [options]
+securities --config=/abs/config.ini [--keys=/abs/keys.ini] <command> [options]
 ```
 
 Every run is for one exchange, named with `--venue MIC`. There is no run for
@@ -80,7 +82,7 @@ Every run is for one exchange, named with `--venue MIC`. There is no run for
 
 `--config` is required by every command and `--keys` by the downloads. Both take
 an absolute path, always: a cron job or an HTCondor job runs in a directory
-nobody chose. `premarket <command> --help` lists a command's options. Exit status
+nobody chose. `securities <command> --help` lists a command's options. Exit status
 is 0 on success, 1 on a failure, 2 on a command-line mistake.
 
 Nothing is read from the environment. Every setting is in `config.ini`, every
@@ -150,20 +152,21 @@ run picks up whatever has landed without disturbing what is already numbered.
 Install a release (see [deploy/SETUP.md](deploy/SETUP.md)), or build one, then:
 
 ```bash
-sudo securities_8.1.0_ubuntu22.04_amd64/install.sh --prefix /srv/securities   # any directory; always with sudo
-DIR=/srv/securities
-PM="$DIR/bin/premarket --config=$DIR/conf/config.ini --keys=$DIR/conf/keys.ini"
-$PM init-state --reason "first run on this host"      # once per host; 7.x hosts run migrate-state instead
+securities_9.0.0_ubuntu22.04_amd64/install.sh       # as root; always into /root/Securities
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --reason "first run on this host"
 ```
+
+`init-state` is once per host: a host that ran 8.x keeps its state, and a 7.x
+host runs `migrate-state` instead ([deploy/SETUP.md](deploy/SETUP.md)).
 
 A venue's day -- download, normalize, load -- and the venues one at a time, in
 the order new contracts are numbered:
 
 ```bash
 for v in XNAS XCME XCBO XNSE XBOM XIMC; do
-    $PM download  --venue $v
-    $PM normalize --venue $v --reason "daily $v"
-    $PM load      --venue $v          # every sink that carries $v; or --sink NAME ...
+    /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini download  --venue $v
+    /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini normalize --venue $v --reason "daily $v"
+    /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini load      --venue $v          # every sink that carries $v; or --sink NAME ...
 done
 ```
 
@@ -172,8 +175,8 @@ download is today's live replay only, so put each day's definition file (live
 instrument ids) in `data/YYYYMMDD/<MIC>/` by hand, then preview and fill:
 
 ```bash
-$PM normalize --venue XCME --dates=20260924,20260923 --reason "history before go-live" --dry-run
-$PM normalize --venue XCME --dates=20260924,20260923 --reason "history before go-live"
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini normalize --venue XCME --dates=20260924,20260923 --reason "history before go-live" --dry-run
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini normalize --venue XCME --dates=20260924,20260923 --reason "history before go-live"
 ```
 
 A fill runs newest first, takes a backup first, and ends with a quality gate
@@ -316,7 +319,7 @@ and after that `normalize` and `load` refuse to run without it.
 
 ## Load
 
-`premarket load --venue MIC [--date-dir D] [--sink NAME ...]` delivers one
+`securities load --venue MIC [--date-dir D] [--sink NAME ...]` delivers one
 venue's normalized day, by default through every sink in `sinks_dir` that
 carries that venue. Each sink is one `<name>.ini` with a `[sink]` section (copy a
 `conf/sinks/*.ini.example`):
@@ -337,9 +340,9 @@ sinks and connects to nothing.
 ## Validation
 
 ```bash
-$PM check-tokens  --venue XCME --dates=20260824,20260825,20260826
-$PM check-lineage --venue XCBO --dates=20260901
-$PM check-state
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini check-tokens  --venue XCME --dates=20260824,20260825,20260826
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini check-lineage --venue XCBO --dates=20260901
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini check-state
 ```
 
 `check-tokens` pins the numbering: tokens populated, numeric and inside int32,
@@ -394,7 +397,7 @@ counterTokenV2's expected offset reuse) are reported and do not fail the run.
 ## Databases
 
 Throwaway databases for trying the sinks (Docker here is the database, not
-premarket):
+the program):
 
 ```bash
 docker compose -f docker/contract-clickhouse/docker-compose.yml up -d   # clickhouse-normal: HTTP on 127.0.0.1:8744

@@ -10,10 +10,10 @@ using namespace premarket;
 TEST_CASE("the shipped example loads once install.sh has written the directory in") {
     fixture::Tree tree;
     auto example = util::read_file(std::string(PREMARKET_SOURCE_DIR) + "/conf/config.ini.example");
-    util::write_file(tree.config_path, util::replace_all(example, "@DIR@", "/srv/securities"));
+    util::write_file(tree.config_path, example);
     auto cfg = config::load(tree.config_path);
-    CHECK(cfg.paths.data_dir == "/srv/securities/state/data");
-    CHECK(cfg.paths.baskets_dir == "/srv/securities/share/baskets");
+    CHECK(cfg.paths.data_dir == "/root/Securities/state/data");
+    CHECK(cfg.paths.baskets_dir == "/root/Securities/share/baskets");
     CHECK(cfg.timezone == "Asia/Kolkata");
     CHECK(cfg.baskets_enabled);
     REQUIRE(cfg.venues.size() == 6);
@@ -25,7 +25,7 @@ TEST_CASE("the shipped example loads once install.sh has written the directory i
     CHECK(cfg.venues.at("XBOM").venue_id == 18);
     CHECK(cfg.venues.at("XIMC").venue_id == 20);
     CHECK(cfg.venues.at("XCBO").stype_in == "parent");
-    CHECK(cfg.venues.at("XNAS").symbols == "/srv/securities/conf/symbols/XNAS.txt");
+    CHECK(cfg.venues.at("XNAS").symbols == "/root/Securities/conf/symbols/XNAS.txt");
     CHECK(cfg.fyers.user_agent.find("Win64; x64") != std::string::npos);
 }
 
@@ -33,7 +33,7 @@ TEST_CASE("a 7.x config is refused, not half-read") {
     fixture::Tree tree;
     util::write_file(tree.config_path, "[paths]\ndata_dir = premarket/data\n[EXCHANGE:XNAS]\nfeed = databento\n");
     CHECK_THROWS_WITH(config::load(tree.config_path),
-                      doctest::Contains("no [premarket] section. This is not a premarket 8 config"));
+                      doctest::Contains("no [premarket] section. This is not an 8.0.0-or-later config"));
 }
 
 TEST_CASE("relative paths are refused everywhere") {

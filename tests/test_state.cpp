@@ -65,7 +65,7 @@ TEST_CASE("head: unreadable, 7.x and future heads are refused, not started over"
     util::write_file(state::head_path(), R"({"version": 1, "counter": 5, "venues": {}})");
     CHECK_THROWS_WITH_AS(state::read_head(), doctest::Contains("is a 7.x numbering state (head version 1)"),
                          state::StateCorrupt);
-    CHECK_THROWS_WITH(state::read_head(), doctest::Contains("premarket migrate-state"));
+    CHECK_THROWS_WITH(state::read_head(), doctest::Contains("securities migrate-state"));
     util::write_file(state::head_path(), R"({"version": 99})");
     CHECK_THROWS_WITH_AS(state::read_head(), doctest::Contains("version 99"), state::StateCorrupt);
 }

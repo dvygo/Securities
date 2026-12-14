@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.24)
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" PREMARKET_VERSION_RAW)
 string(STRIP "${PREMARKET_VERSION_RAW}" PREMARKET_VERSION)
 
-project(premarket VERSION ${PREMARKET_VERSION} LANGUAGES C CXX)
+project(securities VERSION ${PREMARKET_VERSION} LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -11,7 +11,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-  message(FATAL_ERROR "premarket builds with clang + libc++ (got ${CMAKE_CXX_COMPILER_ID}); use securities-build:22.04")
+  message(FATAL_ERROR "securities builds with clang + libc++ (got ${CMAKE_CXX_COMPILER_ID}); use securities-build:22.04")
 endif()
 
 set(PREMARKET_BUILD_SHA "" CACHE STRING "Commit the binary is built from; stamped into every manifest")
@@ -25,7 +25,7 @@ if(PREMARKET_BUILD_SHA STREQUAL "")
     set(PREMARKET_BUILD_SHA "unknown")
   endif()
 endif()
-message(STATUS "premarket ${PREMARKET_VERSION}, build ${PREMARKET_BUILD_SHA}")
+message(STATUS "securities ${PREMARKET_VERSION}, build ${PREMARKET_BUILD_SHA}")
 
 option(PREMARKET_BUILD_TESTS "Build the test suite" ON)
 option(PREMARKET_WERROR "Treat warnings as errors" ON)
@@ -82,10 +82,10 @@ target_link_libraries(premarket_core
   PRIVATE
     premarket_flags)
 
-add_executable(premarket apps/premarket.cpp)
-target_link_libraries(premarket PRIVATE premarket_core premarket_flags)
-target_link_options(premarket PRIVATE -static-libstdc++ -fuse-ld=lld)
-set_target_properties(premarket PROPERTIES SKIP_BUILD_RPATH TRUE)
+add_executable(securities apps/securities.cpp)
+target_link_libraries(securities PRIVATE premarket_core premarket_flags)
+target_link_options(securities PRIVATE -static-libstdc++ -fuse-ld=lld -Wl,--disable-new-dtags)
+set_target_properties(securities PROPERTIES BUILD_WITH_INSTALL_RPATH TRUE INSTALL_RPATH "$ORIGIN/../lib")
 
 if(PREMARKET_BUILD_TESTS)
   enable_testing()

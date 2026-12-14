@@ -1,4 +1,4 @@
-# Copy to <sinks_dir>/clickhouse-normal.ini and fill in. `premarket load` pushes the day's
+# Copy to <sinks_dir>/clickhouse-normal.ini and fill in. `securities load` pushes the day's
 # canonical contracts (every venue, every column) and baskets: the dated tables
 # contracts_YYYYMMDD / baskets_YYYYMMDD, and the always-current `contracts` / `baskets`
 # mirrors -- which a day older than the newest live day never touches.

@@ -18,7 +18,7 @@ namespace premarket::cli {
 
 namespace {
 
-const char* kUsage = R"(usage: premarket --config=/abs/config.ini [--keys=/abs/keys.ini] <command> [options]
+const char* kUsage = R"(usage: securities --config=/abs/config.ini [--keys=/abs/keys.ini] <command> [options]
 
 Pre-market symbology pipeline: download, normalize, load.
 
@@ -43,7 +43,7 @@ global options (accepted anywhere on the line, always full paths):
   --keys=PATH             keys.ini with the Databento keys (needed to download a Databento venue)
   --help, --version
 
-`premarket <command> --help` lists a command's options.
+`securities <command> --help` lists a command's options.
 )";
 
 struct Global {
@@ -122,7 +122,7 @@ const std::vector<args::Option> kReason = {
 };
 
 std::string command_help(const std::string& cmd, const std::vector<args::Option>& options) {
-    return "usage: premarket --config=PATH [--keys=PATH] " + cmd + " [options]\n\noptions:\n" + args::describe(options);
+    return "usage: securities --config=PATH [--keys=PATH] " + cmd + " [options]\n\noptions:\n" + args::describe(options);
 }
 
 std::string date_or_today(const args::Parsed& p) {
@@ -314,7 +314,7 @@ int run(const std::vector<std::string>& argv) {
     try {
         auto g = split_global(argv);
         if (g.version) {
-            std::cout << "premarket " << PREMARKET_VERSION << " (" << PREMARKET_BUILD_SHA << ")\n";
+            std::cout << "securities " << PREMARKET_VERSION << " (" << PREMARKET_BUILD_SHA << ")\n";
             return 0;
         }
         std::string command = g.rest.empty() ? "" : g.rest.front();
@@ -331,7 +331,7 @@ int run(const std::vector<std::string>& argv) {
         config::init(g.config, g.keys);
         return dispatch(command, rest);
     } catch (const args::UsageError& e) {
-        log::err(std::string("usage: premarket --config=PATH [--keys=PATH] <command> [options]\npremarket: error: ") + e.message);
+        log::err(std::string("usage: securities --config=PATH [--keys=PATH] <command> [options]\nsecurities: error: ") + e.message);
         return 2;
     } catch (const SystemExit& e) {
         if (!e.message.empty()) log::err(e.message);

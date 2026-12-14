@@ -1,10 +1,11 @@
 # Runbook
 
-Every trading day, before the US open. One-time setup: [SETUP.md](SETUP.md).
+Every trading day, before the US open, as root. One-time setup: [SETUP.md](SETUP.md).
+
+Every command is `/root/Securities/bin/securities` with the config and keys by full path:
 
 ```sh
-DIR=/srv/securities                     # the directory install.sh installed into
-PM="$DIR/bin/premarket --config=$DIR/conf/config.ini --keys=$DIR/conf/keys.ini"
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini --version
 ```
 
 Every run is for one exchange, named with `--venue`: XNAS, XCME, XCBO, XNSE, XBOM, XIMC. There is no run for "all of them".
@@ -31,12 +32,13 @@ flowchart TB
 ```
 
 ```sh
-v=XNAS
-$PM download  --venue $v
-$PM normalize --venue $v --reason "daily $v"
-$PM check-state
-$PM load      --venue $v          # every sink in $DIR/conf/sinks/ that delivers $v
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini download  --venue XNAS
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini normalize --venue XNAS --reason "daily XNAS"
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini check-state
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini load      --venue XNAS
 ```
+
+`load` uses every sink in `/root/Securities/conf/sinks/` that delivers the venue. [Scheduling](#scheduling) has the same four steps as one script, `day.sh`.
 
 Do it for each venue, one at a time, in this order: **XNAS, XCME, XCBO, XNSE, XBOM, XIMC**. New contracts get token numbers in the order the venues are normalized, so keep it. A venue that fails stops only its own day; the next venue runs as usual.
 
@@ -52,15 +54,15 @@ flowchart LR
     Q -->|"WARNING: OPRA.PILLAR lists new contracts at ~13:00Z (08:00 New York)"| L["XCBO only: too early for today's listings. Run it again later"]
 ```
 
-To download a venue again, delete its file in `$DIR/state/data/YYYYMMDD/<MIC>/` first. Re-running `normalize` is always safe: it keeps every token it has given out. To push an older day again, add `--date-dir YYYYMMDD` to `load`.
+To download a venue again, delete its file in `/root/Securities/state/data/YYYYMMDD/<MIC>/` first. Re-running `normalize` is always safe: it keeps every token it has given out. To push an older day again, add `--date-dir YYYYMMDD` to `load`.
 
 ## Older days
 
-A day before the first one, or a missed day. Downloads are today only (a live replay), so put the day's definition file, with live instrument ids, in `$DIR/state/data/YYYYMMDD/<MIC>/` by hand first. Then preview, and fill:
+A day before the first one, or a missed day. Downloads are today only (a live replay), so put the day's definition file, with live instrument ids, in `/root/Securities/state/data/YYYYMMDD/<MIC>/` by hand first. Then preview, and fill:
 
 ```sh
-$PM normalize --venue XCME --dates=20261030 --reason "missed day" --dry-run
-$PM normalize --venue XCME --dates=20261030 --reason "missed day"
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini normalize --venue XCME --dates=20261030 --reason "missed day" --dry-run
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini normalize --venue XCME --dates=20261030 --reason "missed day"
 ```
 
 The fill takes a backup first, runs newest first, and ends with a quality gate (check-tokens for that venue, and check-state); if the gate fails, the filled days are on disk but must not be loaded. Never `normalize --date-dir` an older date: it is refused.
@@ -80,77 +82,39 @@ flowchart LR
 ```
 
 ```sh
-ls -t $DIR/state/logs | head      # download-XNAS_..., normalize-XNAS_..., load-XNAS_...
-$PM check-state
-$PM check-tokens --venue XNAS
+ls -t /root/Securities/state/logs | head      # download-XNAS_..., normalize-XNAS_..., load-XNAS_...
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini check-state
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini check-tokens --venue XNAS
 ```
 
 Exit status: 0 done, 1 failed (the `error:` line says why), 2 a mistake on the command line.
 
 ## Scheduling
 
-Every command is a single process that finishes, so any scheduler runs it. The numbering state lives on this host's disk and one numbering run at a time holds its lock, so **every normalize, fill and load runs on the host that holds `state/`, one at a time**. Downloads may run anywhere that writes into that same `state/data`.
+Every command is a single process that finishes, so any scheduler that runs it as root will do. The numbering state lives on this host's disk and one numbering run at a time holds its lock, so **every normalize, fill and load runs on this host, one at a time**.
 
 ### cron
 
-A venue's day as one script, which stops at the first step that fails (save it as `$DIR/conf/day.sh`, `chmod 755`):
+A venue's day as one script, which stops at the first step that fails. `vim /root/Securities/conf/day.sh`, type this, `:wq`, then `chmod 755 /root/Securities/conf/day.sh` (install.sh never touches `conf/`, so it survives upgrades):
 
 ```sh
 #!/bin/sh
 # day.sh MIC: one exchange's day
 set -eu
-v=$1
-DIR=/srv/securities
-PM="$DIR/bin/premarket --config=$DIR/conf/config.ini --keys=$DIR/conf/keys.ini"
-$PM download  --venue $v
-$PM normalize --venue $v --reason "daily $v"
-$PM check-state
-$PM load      --venue $v
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini download  --venue "$1"
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini normalize --venue "$1" --reason "daily $1"
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini check-state
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini load      --venue "$1"
 ```
+
+`crontab -e` as root, type this line, `:wq`:
 
 ```cron
-# m  h  dom mon dow   the host's time zone; this is 13:05 UTC, US standard time. /srv/securities = your DIR
-05 13 * * 1-5  for v in XNAS XCME XCBO XNSE XBOM XIMC; do /srv/securities/conf/day.sh $v >> /srv/securities/state/logs/cron-$v.log 2>&1; done
+05 13 * * 1-5  for v in XNAS XCME XCBO XNSE XBOM XIMC; do /root/Securities/conf/day.sh $v >> /root/Securities/state/logs/cron-$v.log 2>&1; done
 ```
 
-One hour earlier in US summer time. The venues run one after another, so no two hold the state at once, and one that fails does not stop the rest.
+That is 13:05 in the host's time zone: 13:05 UTC on a UTC host, US standard time. One hour earlier in US summer time. The venues run one after another, so no two hold the state at once, and one that fails does not stop the rest.
 
 ### HTCondor
 
-Vanilla universe, pinned to the machine that holds the state, running the installed `bin/premarket` in place (`transfer_executable = false`). One submit file per command, each taking the venue as `$(venue)`; `/srv/securities` stands for your DIR:
-
-```text
-# normalize.sub (download.sub and load.sub are the same with `download --venue $(venue)` and `load --venue $(venue)`;
-# check-state.sub runs `check-state`)
-universe     = vanilla
-executable   = /srv/securities/bin/premarket
-transfer_executable = false
-arguments    = "--config=/srv/securities/conf/config.ini --keys=/srv/securities/conf/keys.ini normalize --venue $(venue) --reason 'daily htcondor'"
-requirements = (Machine == "securities-host.example")
-output       = /srv/securities/state/logs/condor-normalize-$(venue)-$(Cluster).out
-error        = /srv/securities/state/logs/condor-normalize-$(venue)-$(Cluster).err
-log          = /srv/securities/state/logs/condor.log
-queue
-```
-
-DAGMan chains a venue's day; repeat the block for each venue. The `state` category lets one numbering or load job run at a time:
-
-```text
-# premarket-daily.dag
-JOB dl-XNAS download.sub
-JOB nm-XNAS normalize.sub
-JOB cs-XNAS check-state.sub
-JOB ld-XNAS load.sub
-VARS dl-XNAS venue="XNAS"
-VARS nm-XNAS venue="XNAS"
-VARS cs-XNAS venue="XNAS"
-VARS ld-XNAS venue="XNAS"
-PARENT dl-XNAS CHILD nm-XNAS
-PARENT nm-XNAS CHILD cs-XNAS
-PARENT cs-XNAS CHILD ld-XNAS
-CATEGORY nm-XNAS state
-CATEGORY ld-XNAS state
-MAXJOBS state 1
-```
-
-A non-zero exit fails the node, so a failed check-state stops that venue's load and no other venue's.
+8.x ran under HTCondor as an ordinary account. From 9.0.0 the program lives in `/root/Securities` and runs as root, and HTCondor refuses jobs owned by root unless the pool is configured to allow them, so schedule with root's cron as above.

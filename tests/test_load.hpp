@@ -1,5 +1,5 @@
 #pragma once
-// premarket/load.hpp -- `premarket load`: named sinks, their validation, the old-day
+// premarket/load.hpp -- `securities load`: named sinks, their validation, the old-day
 // interlocks and the run log. Ported from 7.0.0's tests/test_load.py, without its fakes:
 // the ClickHouse sink points at 127.0.0.1:1 (connection refused at once) and the
 // mdf-tokenmap sink really writes token maps into the temp tree.

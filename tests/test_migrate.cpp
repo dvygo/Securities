@@ -64,7 +64,7 @@ TEST_CASE("a 7.x state is refused until it is migrated") {
     CHECK_THROWS_WITH(counter_token::venue_entry("20261103", "XNSE"), doctest::Contains("migrate-state"));
     fixture::Stderr err;
     CHECK(normalize(tree, "20261103") == 1);
-    CHECK(err.text().find("premarket migrate-state") != std::string::npos);
+    CHECK(err.text().find("securities migrate-state") != std::string::npos);
 }
 
 TEST_CASE("migrate-state: a dry run writes nothing") {

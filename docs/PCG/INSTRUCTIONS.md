@@ -3,35 +3,38 @@ To: Production Control Group
 The pipeline is three stages: download -> normalize -> load. normalize only ever
 writes files; everything that reaches a database or MDF goes through `load`.
 
-Every command is the one program, with the config and the keys by full path:
+Everything runs as root. Every command is the one program, with the config and
+the keys by full path:
 
-```DIR=/srv/securities``` (the directory install.sh installed into; install.sh is always run with sudo)
+```/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini```
 
-```PM="$DIR/bin/premarket --config=$DIR/conf/config.ini --keys=$DIR/conf/keys.ini"```
+Below, `securities ...` is short for that whole line.
 
 Every run is for one exchange, named with `--venue`: XNAS, XCME, XCBO, XNSE, XBOM,
 XIMC. There is no run for all of them at once.
 
-## Once per host (8.0.0 and later)
+## Once per host (9.0.0 and later)
 
-1. Install the release: deploy/SETUP.md, steps 1-2.
-2. Create the sink files: copy each `$DIR/conf/sinks/*.ini.example`
+1. Install the release as root: deploy/SETUP.md, steps 1-2. It always goes into
+   /root/Securities.
+2. Create the sink files: copy each `/root/Securities/conf/sinks/*.ini.example`
    to the same name without `.example` and fill in the credentials. One file per
    destination: `clickhouse-normal`, `postgres-plugin-xcme`,
    `postgres-plugin-xcbo`, `postgres-plugin-xnas`, `mdf-tokenmap`.
-3. ```$PM init-state --reason "adopt the numbering state" --dry-run```
+3. ```securities init-state --reason "adopt the numbering state" --dry-run```
    then the same without `--dry-run`. It prints each venue's newest day and the
    counter. normalize and load refuse to run until this has been done.
 
-   A host that ran 7.x does not run init-state: it runs
-   ```$PM migrate-state --reason "upgrade to 8.0.0"``` once instead
+   A host that ran 8.x does not run init-state either: it keeps its state where
+   it is (deploy/SETUP.md, "Upgrade from 8.x"). A host that ran 7.x runs
+   ```securities migrate-state --reason "upgrade to 9.0.0"``` once instead
    (deploy/SETUP.md, "Upgrade from 7.x").
 
 ## Every day
 
 For each venue, one at a time, in the order XNAS, XCME, XCBO, XNSE, XBOM, XIMC:
 
-1. ```$PM download --venue XNAS```
+1. ```securities download --venue XNAS```
 
 2. from NSE contract file 'NEW FILE FORMAT.rar', extract entire folder as a
    folder to /{YYYYMMDD}/XNSE/*
@@ -40,22 +43,22 @@ For each venue, one at a time, in the order XNAS, XCME, XCBO, XNSE, XBOM, XIMC:
    `download --venue XNSE` already supplies XNSE. It applies only when XNSE is
    switched back to the NSE file drop (then XNSE has nothing to download).
 
-3. ```$PM normalize --venue XNAS --reason "daily"```
+3. ```securities normalize --venue XNAS --reason "daily"```
 
    Run it as often as the venue's data arrives. A re-run keeps every token it
    already gave out.
 
-4. ```$PM check-state``` -- must end with `0 fail`.
+4. ```securities check-state``` -- must end with `0 fail`.
 
-5. ```$PM load --venue XNAS```
+5. ```securities load --venue XNAS```
 
-   Every sink in `$DIR/conf/sinks/` that carries the venue, or name
+   Every sink in `/root/Securities/conf/sinks/` that carries the venue, or name
    them with `--sink NAME`.
    `--dry-run` checks every sink file and connects to nothing. A failed sink
    does not stop the others, but the command exits non-zero -- read the
    `error:` line.
 
-All output for the day lands under state/data/{YYYYMMDD}/TRANSFORM/.
+All output for the day lands under /root/Securities/state/data/{YYYYMMDD}/TRANSFORM/.
 
 ## Filling an older day
 
@@ -63,7 +66,7 @@ For history before a host's first day, or a day that was missed:
 
 1. Put the day's definition file (live instrument ids) in
    state/data/{YYYYMMDD}/{MIC}/ by hand: a download is today's live replay only.
-2. ```$PM normalize --venue XCME --dates=... --reason "why" --dry-run```
+2. ```securities normalize --venue XCME --dates=... --reason "why" --dry-run```
    -- read the preview: per date and venue, where the tokens come from, how
    many are new, and how many exceptions.
 3. The same without `--dry-run`. It takes a backup first, fills newest first,
@@ -81,7 +84,7 @@ India (XBOM, XIMC, XNSE via Fyers) cannot be filled: Fyers serves today only.
 - **"another numbering run holds ... .lock"** -- a normalize/load is already
   running (the message names it). Wait for it; do not delete the lock.
 - **"no state head ... run init-state"** -- this host was never initialised.
-- **"is a 7.x numbering state ... Run `premarket migrate-state`"** -- the host
+- **"is a 7.x numbering state ... Run `securities migrate-state`"** -- the host
   was upgraded and not migrated yet.
 - **"older than ..., which is already numbered"** -- use `normalize --dates`.
 - **"refusing to deliver ... map"** -- that day is not the newest live day;
@@ -92,8 +95,8 @@ India (XBOM, XIMC, XNSE via Fyers) cannot be filled: Fyers serves today only.
 
 ## Checks
 
-```$PM check-state```
-```$PM check-tokens --venue XNAS --dates=YYYYMMDD,YYYYMMDD```
+```securities check-state```
+```securities check-tokens --venue XNAS --dates=YYYYMMDD,YYYYMMDD```
 
 Reports land in state/reports/. The run log is state/data/_state/runs.jsonl.
 

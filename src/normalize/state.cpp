@@ -100,7 +100,7 @@ std::optional<Head> read_head() {
     }
     if (head.version < HEAD_VERSION)
         throw StateCorrupt(path.string() + " is a 7.x numbering state (head version " + std::to_string(head.version) +
-                           "). Run `premarket migrate-state --reason \"...\"` once to move this data tree to v8.");
+                           "). Run `securities migrate-state --reason \"...\"` once to move this data tree to v8.");
     if (head.version != HEAD_VERSION)
         throw StateCorrupt(path.string() + " is version " + std::to_string(head.version) + "; this build reads version " +
                            std::to_string(HEAD_VERSION));
@@ -111,7 +111,7 @@ Head require_head() {
     auto head = read_head();
     if (!head) {
         throw StateMissing("no state head at " + head_path().string() +
-                           ". Numbering continues from the latest state, so it has to exist first: run `premarket "
+                           ". Numbering continues from the latest state, so it has to exist first: run `securities "
                            "init-state --reason \"...\"` once on this host.");
     }
     return *head;

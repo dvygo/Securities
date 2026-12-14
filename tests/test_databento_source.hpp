@@ -1,5 +1,5 @@
 #pragma once
-// premarket/sources/databento.hpp -- `premarket xnas|xcme|xcbo`, the live definition replay.
+// premarket/sources/databento.hpp -- `securities xnas|xcme|xcbo`, the live definition replay.
 //
 // A download subscribes to the dataset's definition schema from the start of the session,
 // waits for Databento's "Finished definition replay", and writes what it received as one

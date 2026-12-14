@@ -1,5 +1,5 @@
 #pragma once
-// premarket/normalize/migrate.hpp -- `premarket migrate-state`, the one step between a 7.x
+// premarket/normalize/migrate.hpp -- `securities migrate-state`, the one step between a 7.x
 // host and 8.0.0.
 //
 // tests/data/state7x/ is a real 7.0.0 tree, not a hand-written imitation: 7.0.0 ran

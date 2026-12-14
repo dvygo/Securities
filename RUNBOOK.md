@@ -1,6 +1,12 @@
 # Securities runbook: daily contracts for XNAS, XCME, XCBO
 
-Box 192.168.1.131, user `ubuntu`. Times are UTC unless marked IST.
+Box 192.168.1.131. Times are UTC unless marked IST.
+
+securities runs as root from `/root/Securities` (9.0.0 and later). Steps 0–5
+run as root (`sudo -i`); steps 6–8, and every `systemctl --user` line, as
+`ubuntu`. The box was rebuilt in December 2026: steps 4–8 describe the MDF and
+AlphaEMS setup it had before, so check their paths against what is installed
+now.
 
 **Every command below uses `20261005` / `2026-10-05` as the date. Replace it with
 today's UTC date.**
@@ -77,27 +83,25 @@ writing the old one, which nothing reads.
 ## 0. Session
 
 ```bash
-tmux new -s premarket            # or: tmux attach -t premarket
-DIR=/srv/securities              # the --prefix premarket was installed with on this box
-PM="$DIR/bin/premarket --config=$DIR/conf/config.ini --keys=$DIR/conf/keys.ini"
-$PM --version                    # premarket 8.1.0 (...)
+sudo -i
+tmux new -s securities           # or: tmux attach -t securities
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini --version
 ```
 
-Since 8.0.0, premarket is one program installed from the release into `$DIR`
-(no venv, no Docker), and its `config.ini` points at the data
-tree this box has always used,
-`/home/ubuntu/Production_Shailendra_Sir/Securities/premarket/data/`. Every
-command below takes the config and keys by full path through `$PM`.
+It prints `securities 9.0.0 (...)` or later. securities is one program,
+installed from the release into `/root/Securities` (no venv, no Docker), and
+its data tree is `/root/Securities/state/data/`. Every command below is the
+same program with the config and keys by full path.
 
-### First run, or after `premarket/data/` was deleted
+### First run, or after `/root/Securities/state/data/` was deleted
 
 `normalize` and `load` refuse to run without the numbering state,
-`premarket/data/_state/`. Create it once, after step 0 and before step 1:
+`/root/Securities/state/data/_state/`. Create it once, after step 0 and before step 1:
 
 ```bash
-$PM init-state --dry-run --reason "first run on this host"
-$PM init-state --reason "first run on this host"
-$PM check-state
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --dry-run --reason "first run on this host"
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --reason "first run on this host"
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini check-state
 ```
 
 The dry run shows the venues, the newest day it found for each, and the
@@ -115,37 +119,37 @@ system.
 ## 1. Download
 
 ```bash
-$PM download --venue XNAS
-$PM download --venue XCME
-$PM download --venue XCBO
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini download --venue XNAS
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini download --venue XCME
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini download --venue XCBO
 ```
 
 Every run is for one exchange, named with `--venue`. What each asks for is the venue's `symbols =` file in `config.ini`
-(`$DIR/conf/symbols/<MIC>.txt`). Each prints a line like
+(`/root/Securities/conf/symbols/<MIC>.txt`). Each prints a line like
 `kept 50,244 for 20261005 ... newest 2026-10-05 12:00:01Z`.
 
 - "re-send has not happened yet": too early. Wait and run it again.
 - "already has a definition file -- skipping": it was downloaded already. To
   download again, delete the file in
-  `/home/ubuntu/Production_Shailendra_Sir/Securities/premarket/data/20261005/<XNAS|XCME|XCBO>/`
+  `/root/Securities/state/data/20261005/<XNAS|XCME|XCBO>/`
   first.
 
 ## 2. Normalize (one at a time, this order)
 
 ```bash
-$PM normalize --venue XNAS --reason "daily 20261005 XNAS"
-$PM normalize --venue XCME --reason "daily 20261005 XCME"
-$PM normalize --venue XCBO --reason "daily 20261005 XCBO"
-$PM check-state
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini normalize --venue XNAS --reason "daily 20261005 XNAS"
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini normalize --venue XCME --reason "daily 20261005 XCME"
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini normalize --venue XCBO --reason "daily 20261005 XCBO"
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini check-state
 ```
 
 `check-state` must end with `0 fail`. If not, stop here.
 
 MCX (`XIMC`, with `feed = mcx` in `config.ini`): the BOD process places one
-zip in `premarket/data/20261005/MCX/`. Then:
+zip in `/root/Securities/state/data/20261005/MCX/`. Then:
 
 ```bash
-$PM normalize --venue XIMC --reason "daily 20261005 XIMC"
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini normalize --venue XIMC --reason "daily 20261005 XIMC"
 ```
 
 It prints how many contracts it kept and dropped, and warns if the file inside
@@ -156,9 +160,9 @@ for XIMC yet.
 ## 3. Push Postgres and build the token maps
 
 ```bash
-$PM load --venue XNAS --date-dir 20261005 --sink postgres-plugin-xnas --sink mdf-tokenmap
-$PM load --venue XCME --date-dir 20261005 --sink postgres-plugin-xcme --sink mdf-tokenmap
-$PM load --venue XCBO --date-dir 20261005 --sink postgres-plugin-xcbo --sink mdf-tokenmap
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini load --venue XNAS --date-dir 20261005 --sink postgres-plugin-xnas --sink mdf-tokenmap
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini load --venue XCME --date-dir 20261005 --sink postgres-plugin-xcme --sink mdf-tokenmap
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini load --venue XCBO --date-dir 20261005 --sink postgres-plugin-xcbo --sink mdf-tokenmap
 ```
 
 Each pushes that venue's rows to its Postgres plugin table and writes its
@@ -181,31 +185,33 @@ cp -p /home/ubuntu/Production_Shailendra_Sir/dev-setup/AlphaEMS/__PUBLIC/v6.3.0/
 ## 5. Swap in today's files
 
 Copy to a `.tmp` name, then `mv` over the real one, so a running process never
-reads a half-copied file.
+reads a half-copied file. Run it as root: the sources are under `/root`. The copies
+belong to root; MDF and AlphaEMS only read them, and `ubuntu` can still replace
+them because it owns the folders.
 
 Token maps (MDF):
 
 ```bash
-cp /home/ubuntu/Production_Shailendra_Sir/Securities/premarket/data/20261005/TRANSFORM/plugin/tokenmap/tokenmap.XNAS.bin /home/ubuntu/Production_Shailendra_Sir/dev-setup/MarketDataFeeds_9.0.2_20260907/cpp-vendor-databento-linux-amd64-ab7be5f-20260907/config/cpp-vendor-databento/tokenmap.XNAS.bin.tmp
+cp /root/Securities/state/data/20261005/TRANSFORM/plugin/tokenmap/tokenmap.XNAS.bin /home/ubuntu/Production_Shailendra_Sir/dev-setup/MarketDataFeeds_9.0.2_20260907/cpp-vendor-databento-linux-amd64-ab7be5f-20260907/config/cpp-vendor-databento/tokenmap.XNAS.bin.tmp
 mv /home/ubuntu/Production_Shailendra_Sir/dev-setup/MarketDataFeeds_9.0.2_20260907/cpp-vendor-databento-linux-amd64-ab7be5f-20260907/config/cpp-vendor-databento/tokenmap.XNAS.bin.tmp /home/ubuntu/Production_Shailendra_Sir/dev-setup/MarketDataFeeds_9.0.2_20260907/cpp-vendor-databento-linux-amd64-ab7be5f-20260907/config/cpp-vendor-databento/tokenmap.XNAS.bin
 
-cp /home/ubuntu/Production_Shailendra_Sir/Securities/premarket/data/20261005/TRANSFORM/plugin/tokenmap/tokenmap.XCME.bin /home/ubuntu/Production_Shailendra_Sir/dev-setup/MarketDataFeeds_9.0.2_20260907/cpp-vendor-databento-linux-amd64-ab7be5f-20260907/config/cpp-vendor-databento/tokenmap.XCME.bin.tmp
+cp /root/Securities/state/data/20261005/TRANSFORM/plugin/tokenmap/tokenmap.XCME.bin /home/ubuntu/Production_Shailendra_Sir/dev-setup/MarketDataFeeds_9.0.2_20260907/cpp-vendor-databento-linux-amd64-ab7be5f-20260907/config/cpp-vendor-databento/tokenmap.XCME.bin.tmp
 mv /home/ubuntu/Production_Shailendra_Sir/dev-setup/MarketDataFeeds_9.0.2_20260907/cpp-vendor-databento-linux-amd64-ab7be5f-20260907/config/cpp-vendor-databento/tokenmap.XCME.bin.tmp /home/ubuntu/Production_Shailendra_Sir/dev-setup/MarketDataFeeds_9.0.2_20260907/cpp-vendor-databento-linux-amd64-ab7be5f-20260907/config/cpp-vendor-databento/tokenmap.XCME.bin
 
-cp /home/ubuntu/Production_Shailendra_Sir/Securities/premarket/data/20261005/TRANSFORM/plugin/tokenmap/tokenmap.XCBO.bin /home/ubuntu/Production_Shailendra_Sir/dev-setup/MarketDataFeeds_9.0.2_20260907/cpp-vendor-databento-linux-amd64-ab7be5f-20260907/config/cpp-vendor-databento/tokenmap.XCBO.bin.tmp
+cp /root/Securities/state/data/20261005/TRANSFORM/plugin/tokenmap/tokenmap.XCBO.bin /home/ubuntu/Production_Shailendra_Sir/dev-setup/MarketDataFeeds_9.0.2_20260907/cpp-vendor-databento-linux-amd64-ab7be5f-20260907/config/cpp-vendor-databento/tokenmap.XCBO.bin.tmp
 mv /home/ubuntu/Production_Shailendra_Sir/dev-setup/MarketDataFeeds_9.0.2_20260907/cpp-vendor-databento-linux-amd64-ab7be5f-20260907/config/cpp-vendor-databento/tokenmap.XCBO.bin.tmp /home/ubuntu/Production_Shailendra_Sir/dev-setup/MarketDataFeeds_9.0.2_20260907/cpp-vendor-databento-linux-amd64-ab7be5f-20260907/config/cpp-vendor-databento/tokenmap.XCBO.bin
 ```
 
 Parquets (AlphaEMS, 9090):
 
 ```bash
-cp /home/ubuntu/Production_Shailendra_Sir/Securities/premarket/data/20261005/TRANSFORM/normalized/XNAS-DATABENTO-normalized.parquet /home/ubuntu/Production_Shailendra_Sir/dev-setup/AlphaEMS_1.0.0_20260902/alphaems-engine-ubuntu22.04-x86_64-20260902/__PUBLIC/v6.3.0/XNAS-DATABENTO-normalized.parquet.tmp
+cp /root/Securities/state/data/20261005/TRANSFORM/normalized/XNAS-DATABENTO-normalized.parquet /home/ubuntu/Production_Shailendra_Sir/dev-setup/AlphaEMS_1.0.0_20260902/alphaems-engine-ubuntu22.04-x86_64-20260902/__PUBLIC/v6.3.0/XNAS-DATABENTO-normalized.parquet.tmp
 mv /home/ubuntu/Production_Shailendra_Sir/dev-setup/AlphaEMS_1.0.0_20260902/alphaems-engine-ubuntu22.04-x86_64-20260902/__PUBLIC/v6.3.0/XNAS-DATABENTO-normalized.parquet.tmp /home/ubuntu/Production_Shailendra_Sir/dev-setup/AlphaEMS_1.0.0_20260902/alphaems-engine-ubuntu22.04-x86_64-20260902/__PUBLIC/v6.3.0/XNAS-DATABENTO-normalized.parquet
 
-cp /home/ubuntu/Production_Shailendra_Sir/Securities/premarket/data/20261005/TRANSFORM/normalized/XCME-DATABENTO-normalized.parquet /home/ubuntu/Production_Shailendra_Sir/dev-setup/AlphaEMS_1.0.0_20260902/alphaems-engine-ubuntu22.04-x86_64-20260902/__PUBLIC/v6.3.0/XCME-DATABENTO-normalized.parquet.tmp
+cp /root/Securities/state/data/20261005/TRANSFORM/normalized/XCME-DATABENTO-normalized.parquet /home/ubuntu/Production_Shailendra_Sir/dev-setup/AlphaEMS_1.0.0_20260902/alphaems-engine-ubuntu22.04-x86_64-20260902/__PUBLIC/v6.3.0/XCME-DATABENTO-normalized.parquet.tmp
 mv /home/ubuntu/Production_Shailendra_Sir/dev-setup/AlphaEMS_1.0.0_20260902/alphaems-engine-ubuntu22.04-x86_64-20260902/__PUBLIC/v6.3.0/XCME-DATABENTO-normalized.parquet.tmp /home/ubuntu/Production_Shailendra_Sir/dev-setup/AlphaEMS_1.0.0_20260902/alphaems-engine-ubuntu22.04-x86_64-20260902/__PUBLIC/v6.3.0/XCME-DATABENTO-normalized.parquet
 
-cp /home/ubuntu/Production_Shailendra_Sir/Securities/premarket/data/20261005/TRANSFORM/normalized/XCBO-DATABENTO-normalized.parquet /home/ubuntu/Production_Shailendra_Sir/dev-setup/AlphaEMS_1.0.0_20260902/alphaems-engine-ubuntu22.04-x86_64-20260902/__PUBLIC/v6.3.0/XCBO-DATABENTO-normalized.parquet.tmp
+cp /root/Securities/state/data/20261005/TRANSFORM/normalized/XCBO-DATABENTO-normalized.parquet /home/ubuntu/Production_Shailendra_Sir/dev-setup/AlphaEMS_1.0.0_20260902/alphaems-engine-ubuntu22.04-x86_64-20260902/__PUBLIC/v6.3.0/XCBO-DATABENTO-normalized.parquet.tmp
 mv /home/ubuntu/Production_Shailendra_Sir/dev-setup/AlphaEMS_1.0.0_20260902/alphaems-engine-ubuntu22.04-x86_64-20260902/__PUBLIC/v6.3.0/XCBO-DATABENTO-normalized.parquet.tmp /home/ubuntu/Production_Shailendra_Sir/dev-setup/AlphaEMS_1.0.0_20260902/alphaems-engine-ubuntu22.04-x86_64-20260902/__PUBLIC/v6.3.0/XCBO-DATABENTO-normalized.parquet
 ```
 
@@ -214,15 +220,17 @@ side with 9090 and reads the repository's own folder, so it needs the same
 files:
 
 ```bash
-cp /home/ubuntu/Production_Shailendra_Sir/Securities/premarket/data/20261005/TRANSFORM/normalized/XNAS-DATABENTO-normalized.parquet /home/ubuntu/Production_Shailendra_Sir/dev-setup/AlphaEMS/__PUBLIC/v6.3.0/XNAS-DATABENTO-normalized.parquet.tmp
+cp /root/Securities/state/data/20261005/TRANSFORM/normalized/XNAS-DATABENTO-normalized.parquet /home/ubuntu/Production_Shailendra_Sir/dev-setup/AlphaEMS/__PUBLIC/v6.3.0/XNAS-DATABENTO-normalized.parquet.tmp
 mv /home/ubuntu/Production_Shailendra_Sir/dev-setup/AlphaEMS/__PUBLIC/v6.3.0/XNAS-DATABENTO-normalized.parquet.tmp /home/ubuntu/Production_Shailendra_Sir/dev-setup/AlphaEMS/__PUBLIC/v6.3.0/XNAS-DATABENTO-normalized.parquet
 
-cp /home/ubuntu/Production_Shailendra_Sir/Securities/premarket/data/20261005/TRANSFORM/normalized/XCME-DATABENTO-normalized.parquet /home/ubuntu/Production_Shailendra_Sir/dev-setup/AlphaEMS/__PUBLIC/v6.3.0/XCME-DATABENTO-normalized.parquet.tmp
+cp /root/Securities/state/data/20261005/TRANSFORM/normalized/XCME-DATABENTO-normalized.parquet /home/ubuntu/Production_Shailendra_Sir/dev-setup/AlphaEMS/__PUBLIC/v6.3.0/XCME-DATABENTO-normalized.parquet.tmp
 mv /home/ubuntu/Production_Shailendra_Sir/dev-setup/AlphaEMS/__PUBLIC/v6.3.0/XCME-DATABENTO-normalized.parquet.tmp /home/ubuntu/Production_Shailendra_Sir/dev-setup/AlphaEMS/__PUBLIC/v6.3.0/XCME-DATABENTO-normalized.parquet
 
-cp /home/ubuntu/Production_Shailendra_Sir/Securities/premarket/data/20261005/TRANSFORM/normalized/XCBO-DATABENTO-normalized.parquet /home/ubuntu/Production_Shailendra_Sir/dev-setup/AlphaEMS/__PUBLIC/v6.3.0/XCBO-DATABENTO-normalized.parquet.tmp
+cp /root/Securities/state/data/20261005/TRANSFORM/normalized/XCBO-DATABENTO-normalized.parquet /home/ubuntu/Production_Shailendra_Sir/dev-setup/AlphaEMS/__PUBLIC/v6.3.0/XCBO-DATABENTO-normalized.parquet.tmp
 mv /home/ubuntu/Production_Shailendra_Sir/dev-setup/AlphaEMS/__PUBLIC/v6.3.0/XCBO-DATABENTO-normalized.parquet.tmp /home/ubuntu/Production_Shailendra_Sir/dev-setup/AlphaEMS/__PUBLIC/v6.3.0/XCBO-DATABENTO-normalized.parquet
 ```
+
+Then `exit` the root shell: steps 6–8 run as `ubuntu`.
 
 ## 6. SQLite (both folders) and test-client tokens
 
@@ -363,96 +371,36 @@ systemctl --user start mdf-vendorv9xnas mdf-vendorv9xcme mdf-vendorv9xcbo
 ## Never
 
 - Never put a historical (batch) Databento file in
-  `/home/ubuntu/Production_Shailendra_Sir/Securities/premarket/data/<date>/<VENUE>/`.
+  `/root/Securities/state/data/<date>/<VENUE>/`.
   The lanes run on live ids; historical ids put prices under the wrong tokens.
 - Never restart only one of a venue's book and trades lanes on a new map. The
   other keeps writing the old snapshot file, which nothing reads.
 - Never restart a lane on a new map without also restarting `alphaems-cpp`. Both
   have to be on the same day's files.
-- Never run `premarket init-state` on the running system. It restarts the token
+- Never run `securities init-state` on the running system. It restarts the token
   numbering, and every client's token list changes.
 
-## Updating premarket
+## Updating securities
 
-A new release is installed over the old one, always through sudo, as `ubuntu`
-(the account that ran sudo keeps owning `conf/` and the state). It replaces
-`bin/`, `libexec/`, `libs/` and `share/` and does not touch `conf/` or the data
-tree. It refuses while a premarket run holds the numbering lock:
+A new release is installed over the old one as root. It replaces `bin/`,
+`lib/` and `share/` in `/root/Securities` and does not touch `conf/` or
+`state/`. It refuses while a securities run holds the numbering lock:
 
 ```bash
-cd /home/ubuntu/Production_Shailendra_Sir/tmp
+sudo -i
+cd /root
 gh release download vX.Y.Z -R deshik-ux/securities -p 'securities_X.Y.Z_ubuntu22.04_amd64.tar.gz' -p SHA256SUMS
 sha256sum -c SHA256SUMS --ignore-missing
 tar -xzf securities_X.Y.Z_ubuntu22.04_amd64.tar.gz
-sudo securities_X.Y.Z_ubuntu22.04_amd64/install.sh --prefix "$DIR"
-$PM --version
+securities_X.Y.Z_ubuntu22.04_amd64/install.sh
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini --version
 ```
 
 Do it after the day's run, never between steps 1 and 8. To go back, run the
 previous release's `install.sh` the same way.
 
-If this box still runs 8.0.0 (`/opt/securities/current/bin/premarket`), install
-with `--prefix /opt/securities`, use `DIR=/opt/securities` from then on, and
-change the cron lines from `current/bin/premarket` to `bin/premarket`:
-`deploy/SETUP.md`, "Upgrade from 8.0.0".
+Moving a host from 8.x or 7.x to 9.0.0: `deploy/SETUP.md`, "Upgrade from 8.x"
+and "Upgrade from 7.x".
 
-## Upgrading from 7.x
-
-Once, coming from 7.x, after the day's run and never between steps 1 and 8.
-8.x keeps this box's tokens: it continues from the same data tree, after a
-one-time `migrate-state`. The general steps, and what every 7.x setting became,
-are in `deploy/SETUP.md`, "Upgrade from 7.x". On this box:
-
-1. Install 8.1.0 as in "Updating premarket" (`X.Y.Z` = `8.1.0`).
-
-2. In `$DIR/conf/config.ini`, point `[paths]` at what 7.x used (install.sh has
-   already written `$DIR` into the last two):
-
-   ```ini
-   [paths]
-   data_dir      = /home/ubuntu/Production_Shailendra_Sir/Securities/premarket/data
-   contracts_dir = /home/ubuntu/Production_Shailendra_Sir/Securities/constituents/contracts
-   logs_dir      = /home/ubuntu/Production_Shailendra_Sir/Securities/bin/LOGS
-   reports_dir   = /home/ubuntu/Production_Shailendra_Sir/Securities/docs/QAT_GENERATED
-   baskets_dir   = /srv/securities/share/baskets
-   sinks_dir     = /srv/securities/conf/sinks
-   ```
-
-   and copy each `[EXCHANGE:<MIC>]` of the old `conf/config.ini` into its
-   `[venue.<MIC>]`: the same `feed`, `enabled` and `venue_id`.
-
-3. Keys and sinks:
-
-   ```bash
-   O=/home/ubuntu/Production_Shailendra_Sir/Securities/conf
-   { echo '[databento]'; sed -n '/^\[production\]/,/^\[/s/^key_\(X[A-Z]*\) *= */\1 = /p' $O/keys.ini; } > $DIR/conf/keys.ini
-   grep -c '^X... = db-' $DIR/conf/keys.ini        # must print 3; the keys are not shown
-   cp $O/sinks/postgres-plugin-*.ini $O/sinks/mdf-tokenmap.ini $DIR/conf/sinks/
-   chmod 600 $DIR/conf/keys.ini $DIR/conf/sinks/*.ini
-   ```
-
-   This turns 7.x's `[production]` `key_XNAS=db-...` into 8.x's
-   `[databento]` `XNAS = db-...`. In each copied sink, delete a `tcp_port` line
-   if there is one and write `secure` as `0` or `1`.
-
-4. Migrate and check. It takes a backup first and verifies that no token moved:
-
-   ```bash
-   $PM migrate-state --dry-run --reason "upgrade to 8.x"
-   $PM migrate-state --reason "upgrade to 8.x"
-   $PM check-state
-   for v in XNAS XCME XCBO; do $PM load --venue $v --dry-run; done
-   ```
-
-   `check-state` must end with `0 fail`, and each `load --dry-run` must list the
-   venue's sinks without an `error:` line. If `migrate-state` refuses, stop: nothing has
-   been changed. **Do not run `init-state`:** that restarts the numbering.
-
-From now on, step 0 defines `$PM` and every command is `$PM ...`. The old
-checkout under `/home/ubuntu/Production_Shailendra_Sir/Securities` is no
-longer run, but its `premarket/data/`, `constituents/contracts/`, `bin/LOGS/` and
-`docs/QAT_GENERATED/` are where 8.x now writes: keep them.
-
-More detail on why things are the way they are:
-`/home/ubuntu/Production_Shailendra_Sir/Securities/docs/DESIGN/LIVE-DEFINITIONS.md`
-and the README of the release.
+More detail on why things are the way they are: `docs/DESIGN/` in the
+Securities repository and the README of the release.

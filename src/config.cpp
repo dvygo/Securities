@@ -43,7 +43,7 @@ Config load(const fs::path& path) {
     const auto* meta = file.find("premarket");
     if (meta == nullptr)
         throw ValueError(path.string() +
-                         ": no [premarket] section. This is not a premarket 8 config (7.x files used [EXCHANGE:...] "
+                         ": no [premarket] section. This is not an 8.0.0-or-later config (7.x files used [EXCHANGE:...] "
                          "sections); write a new one from conf/config.ini.example.");
     file.only(*meta, {"config_version"});
     auto version = file.integer(*meta, "config_version");

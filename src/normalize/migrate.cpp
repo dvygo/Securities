@@ -55,7 +55,7 @@ int migrate_state(const std::string& reason, bool dry_run) {
     std::error_code ec;
     if (!std::filesystem::exists(head_path, ec))
         throw state::StateMissing("no state head at " + head_path.string() +
-                                  "; there is nothing to migrate. A host that never numbered runs `premarket init-state`.");
+                                  "; there is nothing to migrate. A host that never numbered runs `securities init-state`.");
     Json head_doc = jsonio::read(head_path);
     std::int64_t head_version = jint(jget(head_doc, "version"), 0);
     if (head_version == state::HEAD_VERSION) {

@@ -6,8 +6,10 @@
 // search for a repo root: the files named on the command line are the whole configuration,
 // which is what makes a run reproducible from its command line alone.
 //
-// conf/config.ini.example writes every path as @DIR@/...: install.sh seeds DIR/conf/config.ini
-// from it with the directory it installs into in place of @DIR@, and the test does the same.
+// conf/config.ini.example writes every path under /root/Securities, the one directory 9.0.0
+// installs into; install.sh copies it to conf/config.ini as it is, and the test loads it as it is.
+// The [premarket] section keeps its 8.x name after the program became `securities`, so an 8.x
+// config.ini still loads unchanged.
 //
 // config.ini sections (anything else is an error):
 //   [premarket] config_version = 8   a 7.x file has no such section and is refused with a

@@ -1,4 +1,4 @@
-# securities-build:22.04 -- the toolchain and every library premarket compiles against.
+# securities-build:22.04 -- the toolchain and every library securities compiles against.
 #
 #   docker build -f docker/build.Dockerfile -t securities-build:22.04 docker/
 #

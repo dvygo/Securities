@@ -206,7 +206,7 @@ VenueNumbering Session::venue(const std::string& date, const std::string& mic_in
 Session& of(runner::Opts& opts) {
     if (opts.numbering == nullptr)
         throw RuntimeError(
-            "counterTokenV2 is only assigned inside a numbering session (`premarket normalize` / `plugin` open one); "
+            "counterTokenV2 is only assigned inside a numbering session (`securities normalize` / `plugin` open one); "
             "refusing to number outside it");
     return *opts.numbering;
 }

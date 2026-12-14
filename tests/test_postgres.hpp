@@ -1,7 +1,7 @@
 #pragma once
 // premarket/postgres.hpp -- the postgres-plugin sink.
 //
-// The plugin table in Postgres holds prices at the feed's scale, not premarket's: 100 for
+// The plugin table in Postgres holds prices at the feed's scale, not the program's: 100 for
 // XCME and XNAS, 10000 for XCBO, and the India venues as they are. to_feed_scale() rescales
 // strikeprice, ticksize and divisor and says when a value could not be rescaled exactly
 // (it is then refused, never rounded); spot_fullname() gives XNAS spot rows their full name.
