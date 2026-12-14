@@ -1,6 +1,6 @@
 # Runbook
 
-Every trading day, before the US open, as root. One-time setup: [SETUP.md](SETUP.md).
+Every trading day, before the US open, as root. Setup, after every install: [SETUP.md](SETUP.md). How the host stands, any time: `sudo /root/Securities/healthcheck.sh` ([SETUP.md, step 8](SETUP.md#8-schedule-then-the-health-check)).
 
 Every command is `/root/Securities/bin/securities` with the config and keys by full path:
 
@@ -95,12 +95,9 @@ Every command is a single process that finishes, so any scheduler that runs it a
 
 ### cron
 
-A venue's day as one script, which stops at the first step that fails. `vim /root/Securities/conf/day.sh`, type this, `:wq`, then `chmod 755 /root/Securities/conf/day.sh` (install.sh never touches `conf/`, so it survives upgrades):
+`/root/Securities/bin/day.sh MIC` is a venue's day as one script, which stops at the first step that fails. Every install puts it in `bin/` with the program. It runs:
 
 ```sh
-#!/bin/sh
-# day.sh MIC: one exchange's day
-set -eu
 /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini download  --venue "$1"
 /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini normalize --venue "$1" --reason "daily $1"
 /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini check-state
@@ -110,8 +107,10 @@ set -eu
 `crontab -e` as root, type this line, `:wq`:
 
 ```cron
-05 13 * * 1-5  for v in XNAS XCME XCBO XNSE XBOM XIMC; do /root/Securities/conf/day.sh $v >> /root/Securities/state/logs/cron-$v.log 2>&1; done
+05 13 * * 1-5  for v in XNAS XCME XCBO XNSE XBOM XIMC; do /root/Securities/bin/day.sh $v >> /root/Securities/state/logs/cron-$v.log 2>&1; done
 ```
+
+The crontab is not in `/root/Securities`, so it stays when `install.sh` deletes and reinstalls everything there. A crontab written for 20261214.1 runs `/root/Securities/conf/day.sh`, which the next install deletes: change `conf/day.sh` to `bin/day.sh` in that line. `sudo /root/Securities/healthcheck.sh` says `ok:   cron: ...` once the line is in.
 
 That is 13:05 in the host's time zone: 13:05 UTC on a UTC host, US standard time. One hour earlier in US summer time. The venues run one after another, so no two hold the state at once, and one that fails does not stop the rest.
 

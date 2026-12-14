@@ -93,10 +93,11 @@ installed from the release into `/root/Securities` (no venv, no Docker), and
 its data tree is `/root/Securities/state/data/`. Every command below is the
 same program with the config and keys by full path.
 
-### First run, or after `/root/Securities/state/data/` was deleted
+### First run, after an install, or after `/root/Securities/state/data/` was deleted
 
 `normalize` and `load` refuse to run without the numbering state,
-`/root/Securities/state/data/_state/`. Create it once, after step 0 and before step 1:
+`/root/Securities/state/data/_state/`. Every install deletes it (Updating
+securities, below). Create it after step 0 and before step 1:
 
 ```bash
 /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --dry-run --reason "first run on this host"
@@ -113,8 +114,8 @@ counter, and writes nothing.
   token changes from the day before.** Run steps 1–8 for every venue that day,
   before the US open, and tell the traders their token lists have changed.
 
-`init-state` refuses if a state already exists. Never run it on the working
-system.
+`init-state` refuses if a state already exists. Outside an install, never
+delete the state to run it again.
 
 ## 1. Download
 
@@ -377,30 +378,45 @@ systemctl --user start mdf-vendorv9xnas mdf-vendorv9xcme mdf-vendorv9xcbo
   other keeps writing the old snapshot file, which nothing reads.
 - Never restart a lane on a new map without also restarting `alphaems-cpp`. Both
   have to be on the same day's files.
-- Never run `securities init-state` on the running system. It restarts the token
-  numbering, and every client's token list changes.
+- Never delete `state/data/_state/` to run `securities init-state` again. It
+  restarts the token numbering, and every client's token list changes. Only a
+  new release does that (Updating securities, below).
 
 ## Updating securities
 
-A new release is installed over the old one as root. It replaces `bin/`,
-`lib/` and `share/` in `/root/Securities` and does not touch `conf/` or
-`state/`. It refuses while a securities run holds the numbering lock:
+**A new release deletes `/root/Securities` and installs it again from
+nothing.** `conf/` (keys, config, sinks, symbol lists) and `state/` (the
+numbering state and every day's files) go with it, and after `init-state` the
+tokens start again from the beginning: every client's token list changes.
+Root's crontab is not in `/root/Securities` and stays. `install.sh` refuses,
+and changes nothing, while securities or `bin/day.sh` runs or a run holds the
+numbering lock.
+
+Do it after the day's run, never between steps 1 and 8. Save `conf/`, install,
+copy `conf/` back, create the state again and check:
 
 ```bash
 sudo -i
+rm -rf /root/securities-conf-saved
+cp -a /root/Securities/conf /root/securities-conf-saved
 cd /root
-gh release download vX.Y.Z -R deshik-ux/securities -p 'securities_X.Y.Z_ubuntu22.04_amd64.tar.gz' -p SHA256SUMS
+gh release download v20261214.2 -R deshik-ux/securities -p Securities_20261214.2.zip -p SHA256SUMS
 sha256sum -c SHA256SUMS --ignore-missing
-tar -xzf securities_X.Y.Z_ubuntu22.04_amd64.tar.gz
-securities_X.Y.Z_ubuntu22.04_amd64/install.sh
-/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini --version
+unzip Securities_20261214.2.zip
+cd Securities_20261214.2
+sudo ./install.sh
+cp -a /root/securities-conf-saved/. /root/Securities/conf/
+chmod 600 /root/Securities/conf/keys.ini
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --reason "install 20261214.2"
+/root/Securities/healthcheck.sh
 ```
 
-Do it after the day's run, never between steps 1 and 8. To go back, run the
-previous release's `install.sh` the same way.
+The health check must end with `0 FAIL`. For a later release, write its
+version in place of `20261214.2`. To go back, run the previous release's
+installer as `deploy/SETUP.md` says ("Roll back").
 
-Moving a host from 8.x or 7.x to 20261214.1: `deploy/SETUP.md`, "Upgrade from 8.x"
-and "Upgrade from 7.x".
+Moving a host from 8.x or 7.x to 20261214.2 or later: `deploy/SETUP.md`,
+"Upgrade from 8.x" and "Upgrade from 7.x".
 
 More detail on why things are the way they are: `docs/DESIGN/` in the
 Securities repository and the README of the release.

@@ -17,5 +17,5 @@ dist="dist/$version"
 [ -f "$dist/SHA256SUMS" ] || { echo "publish.sh: $dist/SHA256SUMS missing; run packaging/release.sh first" >&2; exit 1; }
 (cd "$dist" && sha256sum -c --quiet SHA256SUMS)
 gh release create "v$version" -R "$REPO" --title "Securities $version" --notes-file "$notes" $draft \
-    "$dist"/*.tar.gz "$dist/SHA256SUMS"
+    "$dist"/*.zip "$dist/SHA256SUMS"
 gh release view "v$version" -R "$REPO" --json url,assets -q '.url, (.assets[] | "  \(.name) \(.size)")'

@@ -1,5 +1,5 @@
-# securities configuration. install.sh seeds /root/Securities/conf/config.ini from this file
-# once and never overwrites it. Pass it on every command:
+# securities configuration. install.sh writes /root/Securities/conf/config.ini from this file
+# on every install, after deleting the old one. Pass it on every command:
 #
 #   /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini <command>
 #

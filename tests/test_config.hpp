@@ -6,8 +6,9 @@
 // search for a repo root: the files named on the command line are the whole configuration,
 // which is what makes a run reproducible from its command line alone.
 //
-// conf/config.ini.example writes every path under /root/Securities, the one directory 20261214.1
-// installs into; install.sh copies it to conf/config.ini as it is, and the test loads it as it is.
+// conf/config.ini.example writes every path under /root/Securities, the one directory a release
+// installs into; install.sh copies it to conf/config.ini as it is on every install, and the test
+// loads it as it is.
 // The [premarket] section keeps its 8.x name after the program became `securities`, so an 8.x
 // config.ini still loads unchanged.
 //

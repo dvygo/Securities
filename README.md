@@ -18,10 +18,12 @@ The pipeline, `securities`, runs in three stages:
 
 Since 8.0.0 the pipeline is a single C++20 binary for Ubuntu 22.04, called
 `premarket` in 8.x and `securities` from 20261214.1. Docker is used to build it and
-never to run it: a host needs only the release tarball and `tzdata`, and root
-installs it into `/root/Securities`. It reads the numbering state and the
-manifests of 7.x after a one-time `securities migrate-state`, and numbers every
-venue exactly as 7.0.0 did (see [RUNBOOK.md, "Upgrading from 7.x"](RUNBOOK.md#upgrading-from-7x)).
+never to run it: a host needs only the release zip, `unzip` and `tzdata`. Root
+installs it with `sudo ./install.sh` from the unzipped folder, which deletes
+`/root/Securities` (configuration and numbering state included), installs it
+again from nothing and ends with `healthcheck.sh`. It reads the numbering state
+and the manifests of 7.x after a one-time `securities migrate-state`, and numbers
+every venue exactly as 7.0.0 did (see [RUNBOOK.md, "Upgrading from 7.x"](RUNBOOK.md#upgrading-from-7x)).
 
 Design decisions and their reasons are in
 [`docs/DESIGN/OLD-DATE-PROCESSING.md`](docs/DESIGN/OLD-DATE-PROCESSING.md).
@@ -38,7 +40,7 @@ Design decisions and their reasons are in
 | [`docker/build.Dockerfile`](docker/build.Dockerfile) | The build image, `securities-build:22.04`: clang 18 + libc++ and every library at a pinned version |
 | [`docker/contract-*`](docker/) | Throwaway ClickHouse and Postgres the load sinks can push into |
 | [`build.sh`](build.sh) | Build and test inside the build image |
-| [`packaging/`](packaging/) | The release build (`release.sh`) and publish (`publish.sh`) for `deshik-ux/securities` |
+| [`packaging/`](packaging/) | The release build (`release.sh`), its smoke test, what it ships beside the program (`install.sh`, `healthcheck.sh`, `day.sh`) and publish (`publish.sh`) for `deshik-ux/securities` |
 | [`deploy/`](deploy/) | Installing and running a release on a host: [SETUP](deploy/SETUP.md), [RUNBOOK](deploy/RUNBOOK.md) |
 | [`RUNBOOK.md`](RUNBOOK.md) | The daily runbook for the production box |
 
@@ -48,7 +50,7 @@ Design decisions and their reasons are in
 ./build.sh             # configure, build, run the tests -> build/securities
 ./build.sh sanitize    # the tests again under AddressSanitizer + UBSan
 ./build.sh shell       # a shell in the build image, repo at /src
-packaging/release.sh   # the release tarball, tested on a bare ubuntu:22.04 -> dist/<version>/
+packaging/release.sh   # the release zip, tested on a bare ubuntu:22.04 -> dist/<version>/
 ```
 
 The first run builds `securities-build:22.04` from `docker/build.Dockerfile`
@@ -59,7 +61,7 @@ statically. A release ships every library it loads beyond glibc (DuckDB,
 OpenSSL 3, zlib, zstd, libstdc++, libgcc_s) in `lib/`,
 and `bin/securities` finds them there through its DT_RPATH (`$ORIGIN/../lib`):
 no launcher, no `LD_LIBRARY_PATH`, no `ldconfig`. `install.sh`, run as root,
-copies both into `/root/Securities`.
+deletes `/root/Securities` and copies both into a new one.
 
 ## Running
 
@@ -149,15 +151,27 @@ run picks up whatever has landed without disturbing what is already numbered.
 
 ## Quick start
 
-Install a release (see [deploy/SETUP.md](deploy/SETUP.md)), or build one, then:
+Install a release (see [deploy/SETUP.md](deploy/SETUP.md)), or build one:
 
 ```bash
-securities_20261214.1_ubuntu22.04_amd64/install.sh       # as root; always into /root/Securities
-/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --reason "first run on this host"
+unzip Securities_20261214.2.zip
+cd Securities_20261214.2
+sudo ./install.sh       # deletes /root/Securities, conf/ and state/ included, then installs; ends with healthcheck.sh
 ```
 
-`init-state` is once per host: a host that ran 8.x keeps its state, and a 7.x
-host runs `migrate-state` instead ([deploy/SETUP.md](deploy/SETUP.md)).
+The rest runs as root (`sudo -i`). Fill in `conf/keys.ini` and the sinks, then
+create the numbering state:
+
+```bash
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --reason "install 20261214.2"
+```
+
+`init-state` follows every install, because `install.sh` deleted the numbering
+state with the rest of `/root/Securities`: the tokens start again from the
+beginning. A host that keeps the state of an 8.x or 7.x install points
+`config.ini` at it instead ([deploy/SETUP.md](deploy/SETUP.md)).
+`sudo /root/Securities/healthcheck.sh` prints what is done (`ok:`), what is
+left (`todo:`) and what is broken (`FAIL:`), any time.
 
 A venue's day -- download, normalize, load -- and the venues one at a time, in
 the order new contracts are numbered:
@@ -169,6 +183,10 @@ for v in XNAS XCME XCBO XNSE XBOM XIMC; do
     /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini load      --venue $v          # every sink that carries $v; or --sink NAME ...
 done
 ```
+
+`/root/Securities/bin/day.sh MIC` runs one venue's day the same way, with a
+`check-state` before the load; root's cron runs it once per venue
+([deploy/RUNBOOK.md](deploy/RUNBOOK.md#scheduling)).
 
 **Older days** -- history before the first day, or a day that was missed. A
 download is today's live replay only, so put each day's definition file (live

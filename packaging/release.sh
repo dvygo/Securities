@@ -1,7 +1,8 @@
 #!/bin/sh
 # Build the release: dist/<version>/
-#   securities_<v>_ubuntu22.04_amd64.tar.gz        bin/ lib/ share/ install.sh + licenses, what hosts run
-#   securities_<v>_ubuntu22.04_amd64.debug.tar.gz  securities.debug, for gdb against a core
+#   Securities_<v>.zip        Securities_<v>/: bin/ (securities, day.sh), lib/, share/, install.sh,
+#                             healthcheck.sh, licenses. What hosts run: unzip, cd, sudo ./install.sh
+#   Securities_<v>.debug.zip  Securities_<v>.debug/securities.debug, for gdb against a core
 #   SHA256SUMS
 #
 #   packaging/release.sh            from a clean tree at HEAD
@@ -12,8 +13,9 @@
 # library the program loads except glibc's own, copied from the image it was linked in, and
 # bin/securities carries DT_RPATH $ORIGIN/../lib (CMakeLists.txt sets it on that one target),
 # so it finds them by itself: no ldconfig, no LD_LIBRARY_PATH. DT_RPATH, not RUNPATH, because only DT_RPATH also serves the libraries'
-# own dependencies (libduckdb.so's libstdc++). The finished tarball then goes through
-# packaging/smoke.sh on a bare ubuntu:22.04.
+# own dependencies (libduckdb.so's libstdc++). packaging/zipdir.py zips the staged folders
+# with fixed timestamps and Unix modes, and the zip then goes through packaging/smoke.sh on a
+# bare ubuntu:22.04.
 set -eu
 cd "$(dirname "$0")/.."
 IMAGE=securities-build:22.04
@@ -26,7 +28,7 @@ if [ -n "$(git status --porcelain)" ]; then
     [ "$dirty" = 1 ] || { echo "release.sh: the tree has uncommitted changes (use --dirty for a trial)" >&2; exit 1; }
     sha="$sha-dirty"
 fi
-name="securities_${version}_ubuntu22.04_amd64"
+name="Securities_${version}"
 dist="dist/$version"
 rm -rf "$dist" && mkdir -p "$dist" build/release .cache/ccache
 epoch=$(git log -1 --format=%ct)
@@ -41,7 +43,7 @@ docker run --rm ${DOCKER_ARGS:-} -u "$(id -u):$(id -g)" -e HOME=/tmp -e CCACHE_D
     if [ "$JOBS" -gt 0 ]; then ninja -C $B -j "$JOBS"; else ninja -C $B; fi
     $B/premarket_tests
     S=$B/stage/$NAME
-    rm -rf $B/stage && mkdir -p $S/bin $S/lib $S/share/conf/sinks $S/share/conf/symbols $S/share/baskets
+    rm -rf $B/stage && mkdir -p $S/bin $S/lib $S/share/conf/sinks $S/share/conf/symbols $S/share/baskets $B/stage/$NAME.debug
     objcopy --only-keep-debug $B/securities $B/securities.debug
     cp $B/securities $S/bin/securities
     strip --strip-all $S/bin/securities
@@ -60,17 +62,17 @@ docker run --rm ${DOCKER_ARGS:-} -u "$(id -u):$(id -g)" -e HOME=/tmp -e CCACHE_D
     for f in conf/symbols/*.txt; do cp "$f" "$S/share/conf/symbols/$(basename "$f").example"; done
     cp -r constituents/baskets/. $S/share/baskets/
     install -m0755 packaging/install.sh $S/install.sh
+    install -m0755 packaging/healthcheck.sh $S/healthcheck.sh
+    install -m0755 packaging/day.sh $S/bin/day.sh
     cp LICENSE $S/
     printf "%s\n" "$SHA" > $S/BUILD_SHA
     cp VERSION $S/
     sh packaging/notices.sh $S/THIRD_PARTY_NOTICES.txt $S/lib
-    cd $B/stage
-    tar --sort=name --owner=0 --group=0 --numeric-owner --mtime=@$EPOCH -cf - $NAME | gzip -n -9 > /src/build/release/$NAME.tar.gz
-    mkdir -p dbg && cp $B/securities.debug dbg/securities.debug
-    tar --sort=name --owner=0 --group=0 --numeric-owner --mtime=@$EPOCH -C dbg -cf - securities.debug | gzip -n -9 > /src/build/release/$NAME.debug.tar.gz
+    cp $B/securities.debug $B/stage/$NAME.debug/securities.debug
 '
-mv build/release/"$name".tar.gz build/release/"$name".debug.tar.gz "$dist"/
-(cd "$dist" && sha256sum "$name".tar.gz "$name".debug.tar.gz > SHA256SUMS)
+python3 packaging/zipdir.py "$dist/$name.zip" build/release/stage "$name" "$epoch"
+python3 packaging/zipdir.py "$dist/$name.debug.zip" build/release/stage "$name.debug" "$epoch"
+(cd "$dist" && sha256sum "$name.zip" "$name.debug.zip" > SHA256SUMS)
 
 echo "smoke test on a bare ubuntu:22.04"
 # shellcheck disable=SC2086

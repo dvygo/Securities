@@ -13,22 +13,30 @@ Below, `securities ...` is short for that whole line.
 Every run is for one exchange, named with `--venue`: XNAS, XCME, XCBO, XNSE, XBOM,
 XIMC. There is no run for all of them at once.
 
-## Once per host (20261214.1 and later)
+## After every install (20261214.2 and later)
 
 1. Install the release as root: deploy/SETUP.md, steps 1-2. It always goes into
-   /root/Securities.
-2. Create the sink files: copy each `/root/Securities/conf/sinks/*.ini.example`
-   to the same name without `.example` and fill in the credentials. One file per
-   destination: `clickhouse-normal`, `postgres-plugin-xcme`,
-   `postgres-plugin-xcbo`, `postgres-plugin-xnas`, `mdf-tokenmap`.
-3. ```securities init-state --reason "adopt the numbering state" --dry-run```
-   then the same without `--dry-run`. It prints each venue's newest day and the
-   counter. normalize and load refuse to run until this has been done.
+   /root/Securities, and it deletes everything there first: the keys, the
+   config, the sinks, the symbol lists, the numbering state and every day's
+   files. To keep the keys, config, sinks and symbol lists, save conf/ before
+   and copy it back after (deploy/SETUP.md, "Upgrade to a later release").
+2. Fill in `/root/Securities/conf/keys.ini` and create the sink files: copy each
+   `/root/Securities/conf/sinks/*.ini.example` to the same name without
+   `.example` and fill in the credentials. One file per destination:
+   `clickhouse-normal`, `postgres-plugin-xcme`, `postgres-plugin-xcbo`,
+   `postgres-plugin-xnas`, `mdf-tokenmap`.
+3. ```securities init-state --reason "install 20261214.2" --dry-run```
+   then the same without `--dry-run`. normalize and load refuse to run until
+   this has been done. The tokens start again from the beginning, so every
+   client's token list changes.
 
-   A host that ran 8.x does not run init-state either: it keeps its state where
-   it is (deploy/SETUP.md, "Upgrade from 8.x"). A host that ran 7.x runs
-   ```securities migrate-state --reason "upgrade to 20261214.1"``` once instead
+   A host that keeps the state of an 8.x install points config.ini at it and
+   does not run init-state (deploy/SETUP.md, "Upgrade from 8.x"). A host that
+   ran 7.x runs
+   ```securities migrate-state --reason "upgrade to 20261214.2"``` once instead
    (deploy/SETUP.md, "Upgrade from 7.x").
+4. ```sudo /root/Securities/healthcheck.sh``` -- every `todo:` line is a step
+   still to do; it must end with `0 FAIL`.
 
 ## Every day
 

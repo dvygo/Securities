@@ -29,9 +29,9 @@ You need Docker; everything else is in the build image.
 The binary is `build/securities`. It finds `libduckdb.so` only inside the image,
 so run it through `./build.sh shell`. A release (`packaging/release.sh`) puts it
 in `bin/` with its libraries in `lib/` and a DT_RPATH of `$ORIGIN/../lib`;
-`install.sh`, run as root, copies both into `/root/Securities`.
-`packaging/smoke.sh` is what every release is tested with on a bare
-ubuntu:22.04.
+`install.sh`, run as root, deletes `/root/Securities` and copies both into a
+new one, then runs `healthcheck.sh`. `packaging/smoke.sh` is what every release
+is tested with on a bare ubuntu:22.04.
 
 ### Shared Postgres
 
@@ -41,7 +41,7 @@ docker compose -f docker/contract-postgres/docker-compose.yml up -d
 
 ## Making a change
 
-1. Fork, branch off the release branch you are changing (`releases/20261214.1`).
+1. Fork, branch off the release branch you are changing (`releases/20261214.2`).
 2. Keep the diff scoped to one thing — a bug fix, one new feature, one
    refactor. Don't bundle unrelated cleanup into the same PR.
 3. Match the existing style: one header in `include/premarket/` and one source
