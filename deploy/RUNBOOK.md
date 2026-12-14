@@ -117,4 +117,4 @@ That is 13:05 in the host's time zone: 13:05 UTC on a UTC host, US standard time
 
 ### HTCondor
 
-8.x ran under HTCondor as an ordinary account. From 9.0.0 the program lives in `/root/Securities` and runs as root, and HTCondor refuses jobs owned by root unless the pool is configured to allow them, so schedule with root's cron as above.
+8.x ran under HTCondor as an ordinary account. From 20261214.1 the program lives in `/root/Securities` and runs as root, and HTCondor refuses jobs owned by root unless the pool is configured to allow them, so schedule with root's cron as above.

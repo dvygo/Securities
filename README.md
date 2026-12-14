@@ -17,7 +17,7 @@ The pipeline, `securities`, runs in three stages:
    master, MDF's token map -- through named sinks.
 
 Since 8.0.0 the pipeline is a single C++20 binary for Ubuntu 22.04, called
-`premarket` in 8.x and `securities` from 9.0.0. Docker is used to build it and
+`premarket` in 8.x and `securities` from 20261214.1. Docker is used to build it and
 never to run it: a host needs only the release tarball and `tzdata`, and root
 installs it into `/root/Securities`. It reads the numbering state and the
 manifests of 7.x after a one-time `securities migrate-state`, and numbers every
@@ -152,7 +152,7 @@ run picks up whatever has landed without disturbing what is already numbered.
 Install a release (see [deploy/SETUP.md](deploy/SETUP.md)), or build one, then:
 
 ```bash
-securities_9.0.0_ubuntu22.04_amd64/install.sh       # as root; always into /root/Securities
+securities_20261214.1_ubuntu22.04_amd64/install.sh       # as root; always into /root/Securities
 /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --reason "first run on this host"
 ```
 

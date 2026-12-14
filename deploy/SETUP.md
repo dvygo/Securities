@@ -25,11 +25,11 @@ It is installed by root, into `/root/Securities`, and root runs it. There is no 
 
 ## 2. Install
 
-Log in as root (`sudo -i` from your own account), then download `securities_9.0.0_ubuntu22.04_amd64.tar.gz` and `SHA256SUMS` from the [release page](https://github.com/deshik-ux/securities/releases/tag/v9.0.0) into `/root`. With `gh`:
+Log in as root (`sudo -i` from your own account), then download `securities_20261214.1_ubuntu22.04_amd64.tar.gz` and `SHA256SUMS` from the [release page](https://github.com/deshik-ux/securities/releases/tag/v20261214.1) into `/root`. With `gh`:
 
 ```sh
 cd /root
-gh release download v9.0.0 -R deshik-ux/securities -p 'securities_9.0.0_ubuntu22.04_amd64.tar.gz' -p SHA256SUMS
+gh release download v20261214.1 -R deshik-ux/securities -p 'securities_20261214.1_ubuntu22.04_amd64.tar.gz' -p SHA256SUMS
 ```
 
 Then:
@@ -37,8 +37,8 @@ Then:
 ```sh
 cd /root
 sha256sum -c SHA256SUMS --ignore-missing        # must say OK
-tar -xzf securities_9.0.0_ubuntu22.04_amd64.tar.gz
-securities_9.0.0_ubuntu22.04_amd64/install.sh
+tar -xzf securities_20261214.1_ubuntu22.04_amd64.tar.gz
+securities_20261214.1_ubuntu22.04_amd64/install.sh
 ```
 
 `install.sh` takes no arguments. It fails loudly, and changes nothing, when it is not run as root, when `/root/Securities` holds something other than a securities install, or while a securities run holds the numbering lock. It writes nothing outside `/root/Securities`: no `ldconfig`, nothing in `/usr`.
@@ -125,15 +125,15 @@ It must end with `0 fail`. Then, for each venue (XNAS XCME XCBO XNSE XBOM XIMC),
 /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini load --venue XNAS --dry-run
 ```
 
-## Upgrade from 9.0 to a later release
+## Upgrade to a later release
 
 The same three commands as in step 2, with the newer tarball. `bin/`, `lib/` and `share/` are replaced; `conf/` and `state/` are left as they are. Run it after the day's run: it refuses while a run holds the numbering lock.
 
 ## Upgrade from 8.x
 
-8.x installed into a directory you chose (`/home/ubuntu/BOD` on the hosts that run 8.1.0, `/opt/securities` for 8.0.0) and ran as that directory's account, with the program at `bin/premarket`. 9.0.0 installs beside it into `/root/Securities` and leaves the 8.x directory alone. The numbering state is the same v8: no migration, and nothing is renumbered. Once, after the day's run and never between its steps. The steps below use `/home/ubuntu/BOD` as the 8.x directory; write yours in its place.
+8.x installed into a directory you chose (`/home/ubuntu/BOD` on the hosts that run 8.1.0, `/opt/securities` for 8.0.0) and ran as that directory's account, with the program at `bin/premarket`. 20261214.1 installs beside it into `/root/Securities` and leaves the 8.x directory alone. The numbering state is the same v8: no migration, and nothing is renumbered. Once, after the day's run and never between its steps. The steps below use `/home/ubuntu/BOD` as the 8.x directory; write yours in its place.
 
-1. **Install 9.0.0** as in step 2.
+1. **Install 20261214.1** as in step 2.
 2. **Stop the 8.x schedule.** `crontab -u ubuntu -e`, put `#` in front of every line that runs `bin/premarket`, `:wq`. Two installs must never number the same state.
 3. **Keys, symbols and sinks** carry over as they are:
 
@@ -157,7 +157,7 @@ The same three commands as in step 2, with the newer tarball. `bin/`, `lib/` and
 
 ## Upgrade from 7.x
 
-Once per host, after the day's run and never between its steps. 9.0.0 continues the same tokens from the same data tree: nothing is renumbered.
+Once per host, after the day's run and never between its steps. 20261214.1 continues the same tokens from the same data tree: nothing is renumbered.
 
 1. **Install the release** (step 2). The 7.x install stays where it is until you remove it.
 2. **config.ini.** `vim /root/Securities/conf/config.ini` and carry over from the 7.x file:
@@ -169,8 +169,8 @@ Once per host, after the day's run and never between its steps. 9.0.0 continues 
 5. **Migrate the state.** It takes a backup first, rewrites the head, every venue header and every `_sequence.json` as v8, and verifies that no token, free list or snapshot changed:
 
    ```sh
-   /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini migrate-state --dry-run --reason "upgrade to 9.0"
-   /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini migrate-state --reason "upgrade to 9.0"
+   /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini migrate-state --dry-run --reason "upgrade to 20261214.1"
+   /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini migrate-state --reason "upgrade to 20261214.1"
    /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini check-state
    ```
 
@@ -179,9 +179,9 @@ Once per host, after the day's run and never between its steps. 9.0.0 continues 
 
 ## Roll back
 
-**To an earlier 9.x release:** run that release's `install.sh` the same way. `conf/` and `state/` stay.
+**To an earlier release, back to 20261214.1:** run that release's `install.sh` the same way. `conf/` and `state/` stay.
 
-**To 8.x**, on a host that came from 8.x: comment out root's cron lines (`crontab -e`) and take the `#` off the 8.x account's. Days that 9.0.0 numbered are in the same tree, written by root, so first hand back each of the four directories that step 4 of the upgrade printed, for example:
+**To 8.x**, on a host that came from 8.x: comment out root's cron lines (`crontab -e`) and take the `#` off the 8.x account's. Days that 20261214.1 numbered are in the same tree, written by root, so first hand back each of the four directories that step 4 of the upgrade printed, for example:
 
 ```sh
 chown -R ubuntu:ubuntu /home/ubuntu/BOD/state/data

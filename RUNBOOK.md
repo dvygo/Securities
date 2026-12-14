@@ -2,7 +2,7 @@
 
 Box 192.168.1.131. Times are UTC unless marked IST.
 
-securities runs as root from `/root/Securities` (9.0.0 and later). Steps 0–5
+securities runs as root from `/root/Securities` (20261214.1 and later). Steps 0–5
 run as root (`sudo -i`); steps 6–8, and every `systemctl --user` line, as
 `ubuntu`. The box was rebuilt in December 2026: steps 4–8 describe the MDF and
 AlphaEMS setup it had before, so check their paths against what is installed
@@ -88,7 +88,7 @@ tmux new -s securities           # or: tmux attach -t securities
 /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini --version
 ```
 
-It prints `securities 9.0.0 (...)` or later. securities is one program,
+It prints `securities 20261214.1 (...)` or later. securities is one program,
 installed from the release into `/root/Securities` (no venv, no Docker), and
 its data tree is `/root/Securities/state/data/`. Every command below is the
 same program with the config and keys by full path.
@@ -399,7 +399,7 @@ securities_X.Y.Z_ubuntu22.04_amd64/install.sh
 Do it after the day's run, never between steps 1 and 8. To go back, run the
 previous release's `install.sh` the same way.
 
-Moving a host from 8.x or 7.x to 9.0.0: `deploy/SETUP.md`, "Upgrade from 8.x"
+Moving a host from 8.x or 7.x to 20261214.1: `deploy/SETUP.md`, "Upgrade from 8.x"
 and "Upgrade from 7.x".
 
 More detail on why things are the way they are: `docs/DESIGN/` in the

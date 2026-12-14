@@ -13,7 +13,7 @@ Below, `securities ...` is short for that whole line.
 Every run is for one exchange, named with `--venue`: XNAS, XCME, XCBO, XNSE, XBOM,
 XIMC. There is no run for all of them at once.
 
-## Once per host (9.0.0 and later)
+## Once per host (20261214.1 and later)
 
 1. Install the release as root: deploy/SETUP.md, steps 1-2. It always goes into
    /root/Securities.
@@ -27,7 +27,7 @@ XIMC. There is no run for all of them at once.
 
    A host that ran 8.x does not run init-state either: it keeps its state where
    it is (deploy/SETUP.md, "Upgrade from 8.x"). A host that ran 7.x runs
-   ```securities migrate-state --reason "upgrade to 9.0.0"``` once instead
+   ```securities migrate-state --reason "upgrade to 20261214.1"``` once instead
    (deploy/SETUP.md, "Upgrade from 7.x").
 
 ## Every day
