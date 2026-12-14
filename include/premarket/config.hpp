@@ -53,10 +53,10 @@ struct Config {
 };
 
 Config load(const fs::path& path);
-std::map<std::string, std::string> load_keys(const fs::path& path);
+std::string load_key(const fs::path& path);
 
 void init(const fs::path& config_path, const fs::path& keys_path = {});
-void install(Config cfg, std::map<std::string, std::string> keys = {}, fs::path keys_path = {});
+void install(Config cfg, std::string key = {}, fs::path keys_path = {});
 bool loaded();
 const Config& get();
 const fs::path& keys_path();

@@ -400,22 +400,28 @@ sudo -i
 rm -rf /root/securities-conf-saved
 cp -a /root/Securities/conf /root/securities-conf-saved
 cd /root
-gh release download v20261214.2 -R deshik-ux/securities -p Securities_20261214.2.zip -p SHA256SUMS
+gh release download v20261214.3 -R deshik-ux/securities -p Securities_20261214.3.zip -p SHA256SUMS
 sha256sum -c SHA256SUMS --ignore-missing
-unzip Securities_20261214.2.zip
-cd Securities_20261214.2
+unzip Securities_20261214.3.zip
+cd Securities_20261214.3
 sudo ./install.sh
 cp -a /root/securities-conf-saved/. /root/Securities/conf/
 chmod 600 /root/Securities/conf/keys.ini
-/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --reason "install 20261214.2"
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --reason "install 20261214.3"
 /root/Securities/healthcheck.sh
 ```
 
 The health check must end with `0 FAIL`. For a later release, write its
-version in place of `20261214.2`. To go back, run the previous release's
+version in place of `20261214.3`.
+
+From 20261214.2 or earlier, the saved `keys.ini` has a line per venue under
+`[databento]`, which 20261214.3 refuses. After the `cp -a` line,
+`vim /root/Securities/conf/keys.ini`, replace everything in it with the one
+line `key = db-...` (the key that was on the XNAS line), `:wq`, then go on
+with `init-state`. To go back, run the previous release's
 installer as `deploy/SETUP.md` says ("Roll back").
 
-Moving a host from 8.x or 7.x to 20261214.2 or later: `deploy/SETUP.md`,
+Moving a host from 8.x or 7.x to 20261214.3 or later: `deploy/SETUP.md`,
 "Upgrade from 8.x" and "Upgrade from 7.x".
 
 More detail on why things are the way they are: `docs/DESIGN/` in the

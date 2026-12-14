@@ -38,7 +38,7 @@ TEST_CASE("a 7.x config is refused, not half-read") {
 
 TEST_CASE("relative paths are refused everywhere") {
     CHECK_THROWS_WITH(config::load("conf/config.ini"), "--config must be an absolute path, got `conf/config.ini`");
-    CHECK_THROWS_WITH(config::load_keys("keys.ini"), "--keys must be an absolute path, got `keys.ini`");
+    CHECK_THROWS_WITH(config::load_key("keys.ini"), "--keys must be an absolute path, got `keys.ini`");
     fixture::Tree tree;
     auto text = util::read_file(tree.config_path);
     util::write_file(tree.config_path, util::replace_all(text, "data_dir = " + (tree.root / "data").string(),
@@ -65,12 +65,28 @@ TEST_CASE("keys come only from the --keys file") {
     fixture::Tree tree;
     CHECK_THROWS_WITH(config::databento_key("XNAS"), "no keys file: pass --keys=/full/path/keys.ini to download XNAS");
     auto keys = tree.root / "conf" / "keys.ini";
-    util::write_file(keys, "[databento]\nXNAS = db-test\nXCBO =\n");
+    util::write_file(keys, "# the development key\n\n  key = db-test   # swapped by hand\n");
     config::init(tree.config_path, keys);
-    CHECK(config::databento_key("xnas") == "db-test");
-    CHECK_THROWS_WITH(config::databento_key("XCBO"), doctest::Contains("No Databento API key for XCBO"));
-    util::write_file(keys, "[production]\nkey_XNAS = db-test\n");
-    CHECK_THROWS_WITH(config::load_keys(keys), doctest::Contains("[production] is not a known section (databento)"));
+    for (const char* mic : {"xnas", "XCBO", "XCME"}) CHECK(config::databento_key(mic) == "db-test");
+    util::write_file(keys, "key =\n");
+    config::init(tree.config_path, keys);
+    const std::string no_key = "No Databento API key for XCBO: set key = db-... in " + keys.string() + " (one key for every Databento venue)";
+    CHECK_THROWS_WITH(config::databento_key("XCBO"), no_key.c_str());
+    util::write_file(keys, "# nothing yet\n");
+    config::init(tree.config_path, keys);
+    CHECK_THROWS_WITH(config::databento_key("XNAS"), doctest::Contains("No Databento API key for XNAS: set key = db-..."));
+    auto refused = [&](const std::string& text, const std::string& message) {
+        util::write_file(keys, text);
+        CHECK_THROWS_WITH(config::load_key(keys), (keys.string() + message).c_str());
+    };
+    const std::string one = "keys.ini holds one line, key = db-..., the key for every Databento venue";
+    refused("[databento]\nXNAS = db-test\n", ":1: keys.ini has no sections: " + one);
+    refused("[production]\nkey_XNAS = db-test\n", ":1: keys.ini has no sections: " + one);
+    refused("# 8.x\nXNAS = db-test\n", ":2: `XNAS` is not a known key: " + one);
+    refused("key = db-a\nkey = db-b\n", ":2: `key` repeated (first at line 1)");
+    refused("key = db-a db-b\n", ":1: text after the key");
+    refused("db-test\n", ":1: expected key = db-...; " + one);
+    CHECK_THROWS_WITH(config::load_key(tree.root / "missing.ini"), doctest::Contains("missing.ini: no such file"));
 }
 
 TEST_CASE("feed ownership") {

@@ -40,7 +40,7 @@ The numbering state is one store shared by every venue, so these take no venue:
 
 global options (accepted anywhere on the line, always full paths):
   --config=PATH           config.ini (required)
-  --keys=PATH             keys.ini with the Databento keys (needed to download a Databento venue)
+  --keys=PATH             keys.ini with the Databento key (needed to download a Databento venue)
   --help, --version
 
 `securities <command> --help` lists a command's options.

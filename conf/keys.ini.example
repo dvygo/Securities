@@ -1,8 +1,6 @@
-# Databento API keys. Copy to keys.ini, fill in, `chmod 600`, and pass it as
-# --keys=/full/path/keys.ini. Only the venues you download need a key; India needs none.
-# Production and development are separate files: the one you point --keys at is the one used.
+# The Databento API key: one key for every Databento venue (XNAS, XCBO, XCME). Copy to
+# keys.ini, fill in, `chmod 600`, and pass it as --keys=/full/path/keys.ini. India needs no key.
+# No sections, nothing else: the file holds this one line. Production or development is
+# whichever key you put here; the key in the file is the key used.
 
-[databento]
-XNAS =
-XCBO =
-XCME =
+key =

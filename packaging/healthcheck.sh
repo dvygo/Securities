@@ -41,11 +41,17 @@ for f in "$DIR"/lib/*; do [[ $(mode "$f") == "644 root" ]] || bad+=" lib/${f##*/
 [[ -f $DIR/conf/config.ini ]] || bad+=" conf/config.ini is missing;"
 if [[ -z $bad ]]; then ok "files: bin/ 0755, lib/ 0644, conf/keys.ini 0600, all root"; else fail "files:$bad"; fi
 
-if cmp -s "$DIR/conf/keys.ini" "$DIR/share/conf/keys.ini.example"; then
-    todo "keys: conf/keys.ini is still the empty template; XNAS, XCME and XCBO need their Databento keys (the India venues need none): vim $DIR/conf/keys.ini"
-else
-    ok "keys: conf/keys.ini was edited on this host"
-fi
+keys=$(awk '
+    /^[[:space:]]*([#;].*)?$/ { next }
+    /^[[:space:]]*key[[:space:]]*=/ { n++; v = $0; sub(/^[^=]*=[[:space:]]*/, "", v); sub(/[[:space:]]*([#;].*)?$/, "", v); if (v != "") set = 1; next }
+    { bad = bad " " FNR }
+    END { if (bad != "") print "lines" bad; else if (n > 1) print "repeated"; else if (set) print "set"; else print "empty" }' "$DIR/conf/keys.ini" 2>/dev/null)
+case $keys in
+    set) ok "keys: conf/keys.ini holds the Databento key" ;;
+    empty) todo "keys: conf/keys.ini has no key yet; the US venues (XNAS, XCME, XCBO) need the Databento key, the India venues none: vim $DIR/conf/keys.ini, write key = db-..." ;;
+    repeated) fail "keys: conf/keys.ini has more than one key line; it holds one: key = db-..." ;;
+    *) fail "keys: conf/keys.ini line(s)${keys#lines} are not key = ...; it holds one line, key = db-... (no sections)" ;;
+esac
 
 sinks=$(cd "$DIR/conf/sinks" 2>/dev/null && ls -- *.ini 2>/dev/null | tr '\n' ' ')
 if [[ -n $sinks ]]; then ok "sinks: $sinks"
@@ -53,7 +59,7 @@ else todo "sinks: none in conf/sinks/, so load delivers nothing; copy the ones y
 fi
 
 data_dir=$(sed -n 's/^[[:space:]]*data_dir[[:space:]]*=[[:space:]]*\([^[:space:]#;]*\).*/\1/p' "$DIR/conf/config.ini" 2>/dev/null | head -n 1)
-out=$("$DIR/bin/securities" --config="$DIR/conf/config.ini" --keys="$DIR/conf/keys.ini" check-state 2>&1)
+out=$("$DIR/bin/securities" --config="$DIR/conf/config.ini" check-state 2>&1)
 tally=$(grep -o '[0-9]* check(s): [0-9]* pass, [0-9]* fail, [0-9]* warn' <<<"$out" | tail -n 1)
 if grep -q -- '-- run init-state' <<<"$out"; then
     todo "state: no numbering state in ${data_dir:-$DIR/state/data}, so normalize and load refuse to run; create it (the tokens start from the beginning): $DIR/bin/securities --config=$DIR/conf/config.ini --keys=$DIR/conf/keys.ini init-state --reason \"install $(cat "$DIR/VERSION")\""

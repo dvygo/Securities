@@ -29,24 +29,24 @@ It is installed by root, into `/root/Securities`, and root runs it. There is no 
 
 ## 2. Install
 
-Log in as root (`sudo -i` from your own account), then download `Securities_20261214.2.zip` and `SHA256SUMS` from the [release page](https://github.com/deshik-ux/securities/releases/tag/v20261214.2) into `/root`. With `gh`:
+Log in as root (`sudo -i` from your own account), then download `Securities_20261214.3.zip` and `SHA256SUMS` from the [release page](https://github.com/deshik-ux/securities/releases/tag/v20261214.3) into `/root`. With `gh`:
 
 ```sh
 cd /root
-gh release download v20261214.2 -R deshik-ux/securities -p Securities_20261214.2.zip -p SHA256SUMS
+gh release download v20261214.3 -R deshik-ux/securities -p Securities_20261214.3.zip -p SHA256SUMS
 ```
 
 Then:
 
 ```sh
 cd /root
-sha256sum -c SHA256SUMS --ignore-missing        # must say: Securities_20261214.2.zip: OK
-unzip Securities_20261214.2.zip
-cd Securities_20261214.2
+sha256sum -c SHA256SUMS --ignore-missing        # must say: Securities_20261214.3.zip: OK
+unzip Securities_20261214.3.zip
+cd Securities_20261214.3
 sudo ./install.sh
 ```
 
-The zip holds one folder, `Securities_20261214.2/`, and `install.sh` is in it. Unzip it anywhere outside `/root/Securities`, go into the folder and run `sudo ./install.sh` there. It takes no arguments.
+The zip holds one folder, `Securities_20261214.3/`, and `install.sh` is in it. Unzip it anywhere outside `/root/Securities`, go into the folder and run `sudo ./install.sh` there. It takes no arguments.
 
 **`install.sh` deletes `/root/Securities` first, every time, with everything in it.** Then it installs the release into a new `/root/Securities`, with `conf/` written from the templates and `state/` empty. It touches nothing outside `/root/Securities`: no `ldconfig`, nothing in `/usr`, and root's crontab stays as it is.
 
@@ -61,14 +61,14 @@ Before it deletes anything it checks the folder it runs from and the host. It st
 It prints an `ok:` line for each step, then runs the health check ([step 8](#8-schedule-then-the-health-check)), whose `todo:` lines are what is left to do. A first install on a new host prints:
 
 ```text
-ok:   this folder: securities 20261214.2, 7 libraries in lib/, runs on this host
+ok:   this folder: securities 20261214.3, 7 libraries in lib/, runs on this host
 ok:   no old /root/Securities to delete
-ok:   installed securities 20261214.2 in /root/Securities: 70 files, conf/ from the templates, state/ empty
+ok:   installed securities 20261214.3 in /root/Securities: 70 files, conf/ from the templates, state/ empty
 
-ok:   version: securities 20261214.2 (...)
+ok:   version: securities 20261214.3 (...)
 ok:   libraries: 7 from /root/Securities/lib, the rest from glibc 2.35
 ok:   files: bin/ 0755, lib/ 0644, conf/keys.ini 0600, all root
-todo: keys: conf/keys.ini is still the empty template; ...
+todo: keys: conf/keys.ini has no key yet; ...
 todo: sinks: none in conf/sinks/, so load delivers nothing; ...
 todo: state: no numbering state in /root/Securities/state/data, so normalize and load refuse to run; ...
 todo: cron: nothing in root's crontab runs /root/Securities/bin/day.sh (deploy/RUNBOOK.md, Scheduling)
@@ -94,18 +94,17 @@ Every command takes the config and keys by full path:
 /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini --version
 ```
 
-## 3. Databento keys
+## 3. Databento key
 
-`vim /root/Securities/conf/keys.ini`, type the keys, `:wq`:
+`vim /root/Securities/conf/keys.ini`, write the key after `key =`, `:wq`:
 
 ```ini
-[databento]
-XNAS = db-...
-XCBO = db-...
-XCME = db-...
+key = db-...
 ```
 
-Only `download` reads it, and only the key of the venue it downloads. The India venues (Fyers) need no key. `install.sh` wrote it from the empty template, 0600, so after every install the keys are typed again, or copied back from a saved `conf/` ([Upgrade to a later release](#upgrade-to-a-later-release)).
+One line and one key, used for every Databento venue (XNAS, XCBO, XCME). There are no sections. Whether it is a production or a development key is up to you: the key in the file is the key used. Only `download` reads it; the India venues (Fyers) need no key. `install.sh` wrote it from the empty template, 0600, so after every install the key is written again, or copied back from a saved `conf/` ([Upgrade to a later release](#upgrade-to-a-later-release)).
+
+A `keys.ini` from 20261214.2 or earlier, with a `[databento]` section and a line per venue, is refused with the file and line, and so is any other section or key. Replace its content with the one `key =` line.
 
 ## 4. What to download
 
@@ -139,8 +138,8 @@ A key a sink type does not know is an error, so a typo is caught on the first `l
 `normalize` and `load` refuse to run without it: `/root/Securities/state/data/_state/`. `install.sh` deletes it with the rest of `/root/Securities`, so after every install create it again:
 
 ```sh
-/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --dry-run --reason "install 20261214.2"
-/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --reason "install 20261214.2"
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --dry-run --reason "install 20261214.3"
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --reason "install 20261214.3"
 ```
 
 The tokens start again from the beginning: a contract can get a different token than it had before the install, and the next `load` delivers the new ones.
@@ -179,7 +178,7 @@ It runs the same checks `install.sh` ended with, one line each:
 | version | `bin/securities --version` names the installed `VERSION` | FAIL |
 | libraries | every library comes from `/root/Securities/lib` or glibc | FAIL |
 | files | `bin/securities`, `bin/day.sh` and `healthcheck.sh` 0755, `lib/*` 0644, `conf/keys.ini` 0600, all root's; `conf/config.ini` exists | FAIL |
-| keys | `conf/keys.ini` is no longer the empty template | todo: step 3 |
+| keys | `conf/keys.ini` holds `key = db-...` | todo: step 3 while the key is empty; FAIL when the file is not one `key =` line |
 | sinks | `conf/sinks/` holds at least one `<name>.ini` | todo: step 5 |
 | state | `check-state` ends with `0 fail`; the line names the number of days and the latest | todo: step 6 when there is no state; FAIL when a check fails |
 | cron | a line in root's crontab runs `bin/day.sh` | todo: this step |
@@ -206,21 +205,19 @@ chmod 600 /root/Securities/conf/keys.ini
 /root/Securities/healthcheck.sh
 ```
 
-Read the new release's CHANGELOG first: a `config.ini` key it adds or removes is listed there, and the saved `config.ini` needs the same change.
+Read the new release's CHANGELOG first: a change to `config.ini` or `keys.ini` is listed there, and the saved files need the same change. From 20261214.2 or earlier to 20261214.3 or later, the saved `keys.ini` has a line per venue under `[databento]`: replace its content with the one line `key = db-...` (step 3) before anything else, because every command that is given `--keys` refuses the old file.
 
 The numbering state is gone with the rest, so the health check asks for `init-state` (step 6) and the tokens start again from the beginning. The exception is a host whose `config.ini` keeps its state outside `/root/Securities` (an 8.x or 7.x tree, below): `install.sh` never touches that tree, and the saved `config.ini` points at it again.
 
 ## Upgrade from 8.x
 
-8.x installed into a directory you chose (`/home/ubuntu/BOD` on the hosts that run 8.1.0, `/opt/securities` for 8.0.0) and ran as that directory's account, with the program at `bin/premarket`. 20261214.2 installs beside it into `/root/Securities` and leaves the 8.x directory alone. The numbering state is the same v8: no migration, and nothing is renumbered. Once, after the day's run and never between its steps. The steps below use `/home/ubuntu/BOD` as the 8.x directory; write yours in its place.
+8.x installed into a directory you chose (`/home/ubuntu/BOD` on the hosts that run 8.1.0, `/opt/securities` for 8.0.0) and ran as that directory's account, with the program at `bin/premarket`. 20261214.3 installs beside it into `/root/Securities` and leaves the 8.x directory alone. The numbering state is the same v8: no migration, and nothing is renumbered. Once, after the day's run and never between its steps. The steps below use `/home/ubuntu/BOD` as the 8.x directory; write yours in its place.
 
-1. **Install 20261214.2** as in step 2.
+1. **Install 20261214.3** as in step 2.
 2. **Stop the 8.x schedule.** `crontab -u ubuntu -e`, put `#` in front of every line that runs `bin/premarket`, `:wq`. Two installs must never number the same state.
-3. **Keys, symbols and sinks** carry over as they are:
+3. **Key, symbols and sinks.** The 8.x `keys.ini` has a `[databento]` line per venue; 20261214.3 takes one line, `key = db-...`, for all of them. `vim /root/Securities/conf/keys.ini`, write the key after `key =`, `:wq`. The symbol lists and the sinks carry over as they are:
 
    ```sh
-   cp /home/ubuntu/BOD/conf/keys.ini /root/Securities/conf/keys.ini
-   chmod 600 /root/Securities/conf/keys.ini
    cp /home/ubuntu/BOD/conf/symbols/*.txt /root/Securities/conf/symbols/
    cp /home/ubuntu/BOD/conf/sinks/*.ini /root/Securities/conf/sinks/
    chmod 600 /root/Securities/conf/sinks/*.ini
@@ -240,20 +237,20 @@ Every later install writes `conf/` from the templates again, which points `[path
 
 ## Upgrade from 7.x
 
-Once per host, after the day's run and never between its steps. 20261214.2 continues the same tokens from the same data tree: nothing is renumbered.
+Once per host, after the day's run and never between its steps. 20261214.3 continues the same tokens from the same data tree: nothing is renumbered.
 
 1. **Install the release** (step 2). The 7.x install stays where it is until you remove it.
 2. **config.ini.** `vim /root/Securities/conf/config.ini` and carry over from the 7.x file:
    - `[paths]`: point at the 7.x tree, by absolute path. A `dockerup.sh` host kept it in `state/` beside `dockerup.sh` (`SECURITIES_STATE_DIR`): `data_dir = <state>/data`, `contracts_dir = <state>/contracts`, `logs_dir = <state>/logs`, `reports_dir = <state>/qat`.
    - each `[EXCHANGE:<MIC>]` becomes `[venue.<MIC>]` with the same `feed`, `enabled` and **`venue_id`** (a different id is refused), and for Databento venues `dataset` and `stype_in`. `symbols` is new: the absolute path of the list that 7.x took as `--symbols-file`. `schema`, `stype_in_all_symbols`, `all_symbols_default` and `hist_*` are gone; leave them out.
    - `[baskets] enabled` and `[fyers]` (`base_url`, `user_agent`, `timeout_sec`, `retries`, `retry_delay_sec`) carry over as they are. `[databento]` (`live_*`, `max_maps`) and `[postgres]` are gone, and so are `bin_dir` and the relative paths of 7.x's `[paths]`.
-3. **keys.ini.** `[production]` `key_XNAS = db-...` becomes `[databento]` `XNAS = db-...`, and so on. `[development]` and `DATABENTO_ENV` are gone: a host has one key per venue. `vim /root/Securities/conf/keys.ini`, type the three keys from the 7.x file in the new form, `:wq`.
+3. **keys.ini.** One line, `key = db-...`, for every Databento venue. 7.x's `[production]` and `[development]` sections, its `key_XNAS`-style names and `DATABENTO_ENV` are gone. `vim /root/Securities/conf/keys.ini`, write the key after `key =`, `:wq`.
 4. **Sinks.** Copy each 7.x `<name>.ini` into `/root/Securities/conf/sinks/`. Remove `tcp_port`; write `secure` as `0` or `1`. Anything that came from a `PREMARKET_SINK_<NAME>_<KEY>` variable goes into the file: the program reads no environment.
 5. **Migrate the state.** It takes a backup first, rewrites the head, every venue header and every `_sequence.json` as v8, and verifies that no token, free list or snapshot changed:
 
    ```sh
-   /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini migrate-state --dry-run --reason "upgrade to 20261214.2"
-   /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini migrate-state --reason "upgrade to 20261214.2"
+   /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini migrate-state --dry-run --reason "upgrade to 20261214.3"
+   /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini migrate-state --reason "upgrade to 20261214.3"
    /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini check-state
    ```
 
@@ -264,10 +261,10 @@ As with 8.x, every later install writes `conf/` from the templates again: copy t
 
 ## Roll back
 
-**To an earlier release:** run that release's installer as its own setup guide says. 20261214.2 and later delete everything and start over, like a first install. 20261214.1 (a `.tar.gz`) keeps `conf/` and `state/` as they are but replaces `bin/`, and `bin/day.sh` goes with it; copy that back before the next scheduled run:
+**To an earlier release:** run that release's installer as its own setup guide says. 20261214.2 and later delete everything and start over, like a first install. Up to 20261214.2, `keys.ini` is a `[databento]` section with a line per venue (`XNAS = db-...`, `XCBO = db-...`, `XCME = db-...`; the same key on each line works). 20261214.1 (a `.tar.gz`) keeps `conf/` and `state/` as they are but replaces `bin/`, and `bin/day.sh` goes with it; copy that back before the next scheduled run:
 
 ```sh
-cp /root/Securities_20261214.2/bin/day.sh /root/Securities/bin/day.sh
+cp /root/Securities_20261214.3/bin/day.sh /root/Securities/bin/day.sh
 chmod 755 /root/Securities/bin/day.sh
 ```
 
@@ -297,7 +294,7 @@ Once a day has been numbered as v8, 7.x refuses the headers. Fix forward instead
 | `/root/Securities/share/` | templates, baskets; `VERSION`, `BUILD_SHA`, `THIRD_PARTY_NOTICES.txt` beside it |
 | `/root/Securities/healthcheck.sh` | the checks: `sudo /root/Securities/healthcheck.sh` |
 | `/root/Securities/conf/config.ini` | venues, paths, Fyers settings |
-| `/root/Securities/conf/keys.ini` | Databento keys (0600) |
+| `/root/Securities/conf/keys.ini` | the Databento key, one line `key = db-...` (0600) |
 | `/root/Securities/conf/sinks/<name>.ini` | one per delivery; `load --venue MIC` uses every one that carries the venue |
 | `/root/Securities/conf/symbols/<MIC>.txt` | what each US download asks for |
 | `/root/Securities/state/data/YYYYMMDD/` | downloads, `TRANSFORM/normalized/`, `TRANSFORM/plugin/`, `TRANSFORM/manifests/` |

@@ -21,9 +21,15 @@
 //   [fyers]    base_url user_agent timeout_sec retries retry_delay_sec
 //   [venue.<MIC>] feed enabled venue_id + for databento: dataset stype_in symbols
 //
-// keys.ini: one [databento] section, MIC = key. databento_key() names the file and the
-// missing MIC when a download needs a key it does not have; a run that downloads nothing
-// from Databento never needs --keys at all.
+// keys.ini: one line, `key = db-...`, the one Databento key for every Databento venue. It has
+// no sections and no other keys (20261214.3; before, [databento] named a key per MIC and 7.x
+// had [production] and [development]): which key the file holds, production or development,
+// is the operator's choice and nothing the program knows about. It is read by its own small
+// reader rather than the INI dialect, which refuses a key outside a [section]; a section, any
+// other key, a second `key` line or text after the key is an error naming the file and line,
+// so an 8.x or 7.x file fails on its first line instead of loading without a key. An empty or
+// missing `key` is fine until a download needs it: databento_key() then names the file. A run
+// that downloads nothing from Databento never needs --keys at all.
 //
 // feed_for / owns answer "which feed serves this MIC today": a normalize step runs a venue
 // only when its feed owns it, so switching XNSE from fyers to nse moves it between steps

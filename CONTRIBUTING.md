@@ -41,7 +41,7 @@ docker compose -f docker/contract-postgres/docker-compose.yml up -d
 
 ## Making a change
 
-1. Fork, branch off the release branch you are changing (`releases/20261214.2`).
+1. Fork, branch off the release branch you are changing (`releases/20261214.3`).
 2. Keep the diff scoped to one thing — a bug fix, one new feature, one
    refactor. Don't bundle unrelated cleanup into the same PR.
 3. Match the existing style: one header in `include/premarket/` and one source

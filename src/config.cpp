@@ -4,6 +4,7 @@
 
 #include <chrono>
 #include <set>
+#include <sstream>
 
 #include "premarket/ini.hpp"
 #include "premarket/util.hpp"
@@ -16,7 +17,7 @@ const std::set<std::string> kFeeds = {"databento", "fyers", "nse", "mcx"};
 
 struct Loaded {
     Config cfg;
-    std::map<std::string, std::string> keys;
+    std::string key;
     fs::path keys_path;
 };
 
@@ -113,32 +114,51 @@ Config load(const fs::path& path) {
     return cfg;
 }
 
-std::map<std::string, std::string> load_keys(const fs::path& path) {
+std::string load_key(const fs::path& path) {
     if (!path.is_absolute()) throw ValueError("--keys must be an absolute path, got `" + path.string() + "`");
-    auto file = ini::File::read(path);
-    std::map<std::string, std::string> keys;
-    for (const auto* s : file.sections()) {
-        if (s->name != "databento") throw ValueError(file.where(*s) + " is not a known section (databento)");
-        for (const auto& k : s->order) {
-            if (!is_mic(k)) throw ValueError(file.where(*s, k) + ": keys are named by MIC, e.g. XNAS = db-...");
-            keys[k] = s->entries.at(k).value;
+    std::error_code ec;
+    if (!fs::is_regular_file(path, ec)) throw FileNotFoundError(path.string() + ": no such file");
+    std::istringstream in(util::read_file(path));
+    std::string raw, key;
+    int lineno = 0, key_line = 0;
+    const std::string one = "keys.ini holds one line, key = db-..., the key for every Databento venue";
+    while (std::getline(in, raw)) {
+        ++lineno;
+        std::string line = util::strip(raw);
+        auto at = [&](const std::string& msg) { return ValueError(path.string() + ":" + std::to_string(lineno) + ": " + msg); };
+        if (line.empty() || line[0] == '#' || line[0] == ';') continue;
+        if (line[0] == '[') throw at("keys.ini has no sections: " + one);
+        auto eq = line.find('=');
+        if (eq == std::string::npos) throw at("expected key = db-...; " + one);
+        std::string name = util::strip(line.substr(0, eq));
+        if (name != "key") throw at("`" + name + "` is not a known key: " + one);
+        if (key_line != 0) throw at("`key` repeated (first at line " + std::to_string(key_line) + ")");
+        key_line = lineno;
+        std::string value = util::strip(line.substr(eq + 1));
+        if (!value.empty() && (value[0] == '#' || value[0] == ';')) value.clear();
+        auto space = value.find_first_of(" \t");
+        if (space != std::string::npos) {
+            std::string rest = util::strip(value.substr(space));
+            if (rest[0] != '#' && rest[0] != ';') throw at("text after the key");
+            value = value.substr(0, space);
         }
+        key = value;
     }
-    return keys;
+    return key;
 }
 
 void init(const fs::path& config_path, const fs::path& keys_path_) {
     Loaded l;
     l.cfg = load(config_path);
     if (!keys_path_.empty()) {
-        l.keys = load_keys(keys_path_);
+        l.key = load_key(keys_path_);
         l.keys_path = keys_path_;
     }
     current() = std::move(l);
 }
 
-void install(Config cfg, std::map<std::string, std::string> keys, fs::path keys_path_) {
-    current() = Loaded{std::move(cfg), std::move(keys), std::move(keys_path_)};
+void install(Config cfg, std::string key, fs::path keys_path_) {
+    current() = Loaded{std::move(cfg), std::move(key), std::move(keys_path_)};
 }
 
 bool loaded() { return current().has_value(); }
@@ -157,11 +177,10 @@ std::string databento_key(const std::string& mic_in) {
     std::string mic = util::upper(mic_in);
     if (!current() || current()->keys_path.empty())
         throw ValueError("no keys file: pass --keys=/full/path/keys.ini to download " + mic);
-    auto it = current()->keys.find(mic);
-    if (it == current()->keys.end() || it->second.empty())
-        throw ValueError("No Databento API key for " + mic + ": set " + mic + " = db-... under [databento] in " +
-                         current()->keys_path.string());
-    return it->second;
+    if (current()->key.empty())
+        throw ValueError("No Databento API key for " + mic + ": set key = db-... in " + current()->keys_path.string() +
+                         " (one key for every Databento venue)");
+    return current()->key;
 }
 
 const Venue* venue(const std::string& mic) {

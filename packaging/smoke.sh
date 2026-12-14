@@ -86,7 +86,7 @@ for v in XNSE XBOM XIMC; do $S normalize --venue $v --date-dir 20261103 --reason
 for c in check-state 'check-tokens --venue XNSE --dates 20261103' 'check-lineage --venue XNSE --dates 20261103'; do
     out=$($S $c | grep 'check(s):'); echo "$c: $out"
 done
-echo '# edited on this host' >> $DIR/conf/keys.ini
+sed -i 's|^key =.*|key = db-smoke-not-a-key   # edited on this host|' $DIR/conf/keys.ini
 $DIR/healthcheck.sh > /tmp/hc.out || { cat /tmp/hc.out; fail "healthcheck after a numbered day"; }
 grep -q '^ok:   state: check-state 11 check(s): 11 pass, 0 fail' /tmp/hc.out && grep -q '^ok:   keys: ' /tmp/hc.out ||
     { cat /tmp/hc.out; fail "healthcheck does not show the numbered day"; }
