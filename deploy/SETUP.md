@@ -6,7 +6,8 @@ How to install a release on a host and make it ready: keys, sinks, the numbering
 
 ```mermaid
 flowchart TB
-    A["Download the zip and SHA256SUMS"] --> B["sha256sum -c, unzip, cd into the folder"]
+    A["Your machine: download the zip and SHA256SUMS, sha256sum -c"] --> S["scp both to the host's /root"]
+    S --> B["The host, as root: sha256sum -c, unzip, cd into the folder"]
     B --> C["sudo ./install.sh: deletes /root/Securities, installs from nothing"]
     C --> D["Fill conf/keys.ini"]
     D --> E["Create the sinks you deliver to"]
@@ -29,24 +30,55 @@ It is installed by root, into `/root/Securities`, and root runs it. There is no 
 
 ## 2. Install
 
-Log in as root (`sudo -i` from your own account), then download `Securities_20261216.1.zip` and `SHA256SUMS` from the [release page](https://github.com/deshik-ux/securities/releases/tag/v20261216.1) into `/root`. With `gh`:
+The host never downloads the release: the release repository is private, and the host needs no GitHub access. You download the zip on your own machine, copy it to the host, and run `install.sh` there as root.
 
-```sh
-cd /root
-gh release download v20261216.1 -R deshik-ux/securities -p Securities_20261216.1.zip -p SHA256SUMS
-```
+**On your machine**, signed in to GitHub with access to `deshik-ux/securities`:
 
-Then:
+1. Open the [release page](https://github.com/deshik-ux/securities/releases/tag/v20261216.1) and, under **Assets**, download `Securities_20261216.1.zip` and `SHA256SUMS`. Or, with `gh`:
 
-```sh
-cd /root
-sha256sum -c SHA256SUMS --ignore-missing        # must say: Securities_20261216.1.zip: OK
-unzip Securities_20261216.1.zip
-cd Securities_20261216.1
-sudo ./install.sh
-```
+   ```sh
+   gh release download v20261216.1 -R deshik-ux/securities -p Securities_20261216.1.zip -p SHA256SUMS
+   ```
 
-The zip holds one folder, `Securities_20261216.1/`, and `install.sh` is in it. Unzip it anywhere outside `/root/Securities`, go into the folder and run `sudo ./install.sh` there. It takes no arguments.
+2. In the folder the two files are in, check the zip:
+
+   ```sh
+   sha256sum -c SHA256SUMS --ignore-missing
+   ```
+
+   It must print `Securities_20261216.1.zip: OK`.
+
+3. Copy both files into the host's `/root`. For the host 192.168.1.150:
+
+   ```sh
+   scp Securities_20261216.1.zip SHA256SUMS root@192.168.1.150:/root/
+   ```
+
+   For 192.168.1.131, write `root@192.168.1.131:/root/` instead.
+
+**On the host, as root** (`ssh root@192.168.1.150`, or `sudo -i` from your own account):
+
+4. Check the copy:
+
+   ```sh
+   cd /root
+   sha256sum -c SHA256SUMS --ignore-missing
+   ```
+
+   It must print `Securities_20261216.1.zip: OK` again.
+
+5. Unzip it and run the installer:
+
+   ```sh
+   cd /root
+   unzip Securities_20261216.1.zip
+   cd Securities_20261216.1
+   sudo ./install.sh
+   ```
+
+   If `unzip` asks `replace ...?`, the folder is there from an earlier try: type `A` (all).
+
+The zip holds one folder, `Securities_20261216.1/`, and `install.sh` is in it. Unzip it anywhere outside `/root/Securities` (`/root`, as above), go into the folder and run `sudo ./install.sh` there. It takes no arguments.
 
 **`install.sh` deletes `/root/Securities` first, every time, with everything in it.** Then it installs the release into a new `/root/Securities`, with `conf/` written from the templates and `state/` empty. It touches nothing outside `/root/Securities`: no `ldconfig`, nothing in `/usr`, and root's crontab stays as it is.
 
@@ -188,26 +220,42 @@ It ends with `healthcheck: N ok, N todo, N FAIL` and exits 1 when a check FAILs.
 
 ## Upgrade to a later release
 
-A later release installs like the first, with its own zip in step 2, and steps 3 to 8 follow it again: `install.sh` deletes `/root/Securities` and starts from nothing. Install after the day's run; it refuses while a run is going.
-
-To keep your keys, config, sinks and symbol lists, save `conf/` before the install. As root:
-
-```sh
-rm -rf /root/securities-conf-saved
-cp -a /root/Securities/conf /root/securities-conf-saved
-```
-
-Install (step 2), then copy it back and check:
-
-```sh
-cp -a /root/securities-conf-saved/. /root/Securities/conf/
-chmod 600 /root/Securities/conf/keys.ini
-/root/Securities/healthcheck.sh
-```
+A later release installs like the first, and steps 3 to 8 follow it again: `install.sh` deletes `/root/Securities` and starts from nothing, the numbering state included. Install after the day's run; it refuses while a run is going.
 
 Read the new release's CHANGELOG first: a change to `config.ini` or `keys.ini` is listed there, and the saved files need the same change. From 20261214.2 or earlier to 20261214.3 or later, the saved `keys.ini` has a line per venue under `[databento]`: replace its content with the one line `key = db-...` (step 3) before anything else, because every command that is given `--keys` refuses the old file.
 
-The numbering state is gone with the rest, so the health check asks for `init-state` (step 6) and the tokens start again from the beginning. The exception is a host whose `config.ini` keeps its state outside `/root/Securities` (an 8.x or 7.x tree, below): `install.sh` never touches that tree, and the saved `config.ini` points at it again.
+From 20261214.3 to 20261216.1 (for a later release, the same steps with its version):
+
+1. **On your machine:** download, check and copy the zip: [step 2](#2-install), points 1 to 3.
+2. **On the host, as root:** save `conf/`, which holds your key, config, sinks and symbol lists:
+
+   ```sh
+   rm -rf /root/securities-conf-saved
+   cp -a /root/Securities/conf /root/securities-conf-saved
+   ```
+
+3. Check the copy, unzip it and install: [step 2](#2-install), points 4 and 5.
+4. Copy `conf/` back:
+
+   ```sh
+   cp -a /root/securities-conf-saved/. /root/Securities/conf/
+   chmod 600 /root/Securities/conf/keys.ini
+   ```
+
+5. Create the numbering state again (step 6). The tokens start again from the beginning:
+
+   ```sh
+   /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --reason "install 20261216.1"
+   ```
+
+   Skip this on a host whose `config.ini` keeps its state outside `/root/Securities`, an 8.x or 7.x tree (below), such as `/home/ubuntu/BOD/state` on 192.168.1.150: `install.sh` never touches that tree, the saved `config.ini` points at it again, and `init-state` refuses there because a state exists. `grep data_dir /root/Securities/conf/config.ini` shows which: `/root/Securities/state/data` is the state the install deleted.
+6. Check:
+
+   ```sh
+   /root/Securities/healthcheck.sh
+   ```
+
+   It must end with `0 FAIL`.
 
 ## Upgrade from 8.x
 

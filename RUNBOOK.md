@@ -392,15 +392,26 @@ Root's crontab is not in `/root/Securities` and stays. `install.sh` refuses,
 and changes nothing, while securities or `bin/day.sh` runs or a run holds the
 numbering lock.
 
-Do it after the day's run, never between steps 1 and 8. Save `conf/`, install,
-copy `conf/` back, create the state again and check:
+Do it after the day's run, never between steps 1 and 8. The box never
+downloads the release (the release repository is private): get the zip on your
+own machine, check it and copy it to the box's `/root`:
 
 ```bash
-sudo -i
+gh release download v20261216.1 -R deshik-ux/securities -p Securities_20261216.1.zip -p SHA256SUMS
+sha256sum -c SHA256SUMS --ignore-missing
+scp Securities_20261216.1.zip SHA256SUMS root@192.168.1.131:/root/
+```
+
+`sha256sum` must print `Securities_20261216.1.zip: OK`. The release page,
+https://github.com/deshik-ux/securities/releases/tag/v20261216.1, has the same
+two files under Assets. Then, on the box as root: save `conf/`, install, copy
+`conf/` back, create the state again and check:
+
+```bash
+ssh root@192.168.1.131
 rm -rf /root/securities-conf-saved
 cp -a /root/Securities/conf /root/securities-conf-saved
 cd /root
-gh release download v20261216.1 -R deshik-ux/securities -p Securities_20261216.1.zip -p SHA256SUMS
 sha256sum -c SHA256SUMS --ignore-missing
 unzip Securities_20261216.1.zip
 cd Securities_20261216.1
