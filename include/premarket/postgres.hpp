@@ -32,6 +32,7 @@ std::string create_table_sql(const std::string& schema, const std::string& table
 std::string upsert_sql(const std::string& schema, const std::string& table);
 Scaled to_feed_scale(const std::map<std::string, std::string>& row);
 bool spot_fullname(std::map<std::string, std::string>& row);
+bool option_lots(std::map<std::string, std::string>& row);
 std::vector<Result> push(const Config& cfg, const std::vector<std::filesystem::path>& files);
 
 }  // namespace premarket::postgres

@@ -151,6 +151,14 @@ bool spot_fullname(std::map<std::string, std::string>& row) {
     return true;
 }
 
+bool option_lots(std::map<std::string, std::string>& row) {
+    if (row["exch"] != "XCBO" || (row["insttype"] != "OPTIDX" && row["insttype"] != "OPTSTK")) return false;
+    if (row["lotsize"] == "1" && row["lotmultiple"] == "100") return false;
+    row["lotsize"] = "1";
+    row["lotmultiple"] = "100";
+    return true;
+}
+
 std::vector<Result> push(const Config& cfg, const std::vector<std::filesystem::path>& files) {
     if (cfg.database_url.empty()) throw ValueError("postgres-plugin sink: database_url is not set");
     if (cfg.schema.empty() || cfg.table.empty()) throw ValueError("postgres-plugin sink: schema and table must both be set");
@@ -175,7 +183,7 @@ std::vector<Result> push(const Config& cfg, const std::vector<std::filesystem::p
     std::vector<std::string> quoted;
     for (const auto& c : plugin::PLUGIN_COLUMNS) quoted.push_back(q(c));
     for (const auto& path : files) {
-        std::int64_t read = 0, dropped = 0, rescaled = 0, inexact = 0, spot_named = 0;
+        std::int64_t read = 0, dropped = 0, rescaled = 0, inexact = 0, spot_named = 0, option_lotted = 0;
         conn.exec("BEGIN");
         conn.exec("CREATE TEMP TABLE " + q(kTemp) + " (LIKE " + q(cfg.schema) + "." + q(cfg.table) + ") ON COMMIT DROP");
         std::string copy = "COPY " + q(kTemp) + " (" + util::join(quoted, ", ") + ") FROM STDIN WITH (FORMAT csv, HEADER true)";
@@ -202,6 +210,7 @@ std::vector<Result> push(const Config& cfg, const std::vector<std::filesystem::p
                 rescaled += scaled.changed;
                 inexact += scaled.inexact;
                 spot_named += spot_fullname(scaled.row);
+                option_lotted += option_lots(scaled.row);
                 std::vector<std::string> values;
                 for (const auto& c : plugin::PLUGIN_COLUMNS) values.push_back(scaled.row[c]);
                 chunk += csv::format_line(values) + "\n";
@@ -235,6 +244,8 @@ std::vector<Result> push(const Config& cfg, const std::vector<std::filesystem::p
             note += inexact ? ", " + std::to_string(inexact) + " strike(s) rounded)" : ")";
         }
         if (spot_named) note += " (" + std::to_string(spot_named) + " spot fullname(s) prefixed 'SPOT ')";
+        if (option_lotted)
+            note += " (" + std::to_string(option_lotted) + " XCBO option(s) at lotsize 1, lotmultiple 100)";
         log::out("    Upserted " + std::to_string(affected) + " rows from " + path.filename().string() + note);
         results.push_back({path, read, affected});
     }
