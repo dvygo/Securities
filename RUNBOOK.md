@@ -400,22 +400,22 @@ sudo -i
 rm -rf /root/securities-conf-saved
 cp -a /root/Securities/conf /root/securities-conf-saved
 cd /root
-gh release download v20261214.3 -R deshik-ux/securities -p Securities_20261214.3.zip -p SHA256SUMS
+gh release download v20261216.1 -R deshik-ux/securities -p Securities_20261216.1.zip -p SHA256SUMS
 sha256sum -c SHA256SUMS --ignore-missing
-unzip Securities_20261214.3.zip
-cd Securities_20261214.3
+unzip Securities_20261216.1.zip
+cd Securities_20261216.1
 sudo ./install.sh
 cp -a /root/securities-conf-saved/. /root/Securities/conf/
 chmod 600 /root/Securities/conf/keys.ini
-/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --reason "install 20261214.3"
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --reason "install 20261216.1"
 /root/Securities/healthcheck.sh
 ```
 
 The health check must end with `0 FAIL`. For a later release, write its
-version in place of `20261214.3`.
+version in place of `20261216.1`.
 
 From 20261214.2 or earlier, the saved `keys.ini` has a line per venue under
-`[databento]`, which 20261214.3 refuses. After the `cp -a` line,
+`[databento]`, which 20261214.3 and later refuse. After the `cp -a` line,
 `vim /root/Securities/conf/keys.ini`, replace everything in it with the one
 line `key = db-...` (the key that was on the XNAS line), `:wq`, then go on
 with `init-state`. To go back, run the previous release's

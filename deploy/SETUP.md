@@ -29,24 +29,24 @@ It is installed by root, into `/root/Securities`, and root runs it. There is no 
 
 ## 2. Install
 
-Log in as root (`sudo -i` from your own account), then download `Securities_20261214.3.zip` and `SHA256SUMS` from the [release page](https://github.com/deshik-ux/securities/releases/tag/v20261214.3) into `/root`. With `gh`:
+Log in as root (`sudo -i` from your own account), then download `Securities_20261216.1.zip` and `SHA256SUMS` from the [release page](https://github.com/deshik-ux/securities/releases/tag/v20261216.1) into `/root`. With `gh`:
 
 ```sh
 cd /root
-gh release download v20261214.3 -R deshik-ux/securities -p Securities_20261214.3.zip -p SHA256SUMS
+gh release download v20261216.1 -R deshik-ux/securities -p Securities_20261216.1.zip -p SHA256SUMS
 ```
 
 Then:
 
 ```sh
 cd /root
-sha256sum -c SHA256SUMS --ignore-missing        # must say: Securities_20261214.3.zip: OK
-unzip Securities_20261214.3.zip
-cd Securities_20261214.3
+sha256sum -c SHA256SUMS --ignore-missing        # must say: Securities_20261216.1.zip: OK
+unzip Securities_20261216.1.zip
+cd Securities_20261216.1
 sudo ./install.sh
 ```
 
-The zip holds one folder, `Securities_20261214.3/`, and `install.sh` is in it. Unzip it anywhere outside `/root/Securities`, go into the folder and run `sudo ./install.sh` there. It takes no arguments.
+The zip holds one folder, `Securities_20261216.1/`, and `install.sh` is in it. Unzip it anywhere outside `/root/Securities`, go into the folder and run `sudo ./install.sh` there. It takes no arguments.
 
 **`install.sh` deletes `/root/Securities` first, every time, with everything in it.** Then it installs the release into a new `/root/Securities`, with `conf/` written from the templates and `state/` empty. It touches nothing outside `/root/Securities`: no `ldconfig`, nothing in `/usr`, and root's crontab stays as it is.
 
@@ -61,11 +61,11 @@ Before it deletes anything it checks the folder it runs from and the host. It st
 It prints an `ok:` line for each step, then runs the health check ([step 8](#8-schedule-then-the-health-check)), whose `todo:` lines are what is left to do. A first install on a new host prints:
 
 ```text
-ok:   this folder: securities 20261214.3, 7 libraries in lib/, runs on this host
+ok:   this folder: securities 20261216.1, 7 libraries in lib/, runs on this host
 ok:   no old /root/Securities to delete
-ok:   installed securities 20261214.3 in /root/Securities: 70 files, conf/ from the templates, state/ empty
+ok:   installed securities 20261216.1 in /root/Securities: 70 files, conf/ from the templates, state/ empty
 
-ok:   version: securities 20261214.3 (...)
+ok:   version: securities 20261216.1 (...)
 ok:   libraries: 7 from /root/Securities/lib, the rest from glibc 2.35
 ok:   files: bin/ 0755, lib/ 0644, conf/keys.ini 0600, all root
 todo: keys: conf/keys.ini has no key yet; ...
@@ -138,8 +138,8 @@ A key a sink type does not know is an error, so a typo is caught on the first `l
 `normalize` and `load` refuse to run without it: `/root/Securities/state/data/_state/`. `install.sh` deletes it with the rest of `/root/Securities`, so after every install create it again:
 
 ```sh
-/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --dry-run --reason "install 20261214.3"
-/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --reason "install 20261214.3"
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --dry-run --reason "install 20261216.1"
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --reason "install 20261216.1"
 ```
 
 The tokens start again from the beginning: a contract can get a different token than it had before the install, and the next `load` delivers the new ones.
@@ -211,11 +211,11 @@ The numbering state is gone with the rest, so the health check asks for `init-st
 
 ## Upgrade from 8.x
 
-8.x installed into a directory you chose (`/home/ubuntu/BOD` on the hosts that run 8.1.0, `/opt/securities` for 8.0.0) and ran as that directory's account, with the program at `bin/premarket`. 20261214.3 installs beside it into `/root/Securities` and leaves the 8.x directory alone. The numbering state is the same v8: no migration, and nothing is renumbered. Once, after the day's run and never between its steps. The steps below use `/home/ubuntu/BOD` as the 8.x directory; write yours in its place.
+8.x installed into a directory you chose (`/home/ubuntu/BOD` on the hosts that run 8.1.0, `/opt/securities` for 8.0.0) and ran as that directory's account, with the program at `bin/premarket`. 20261216.1 installs beside it into `/root/Securities` and leaves the 8.x directory alone. The numbering state is the same v8: no migration, and nothing is renumbered. Once, after the day's run and never between its steps. The steps below use `/home/ubuntu/BOD` as the 8.x directory; write yours in its place.
 
-1. **Install 20261214.3** as in step 2.
+1. **Install 20261216.1** as in step 2.
 2. **Stop the 8.x schedule.** `crontab -u ubuntu -e`, put `#` in front of every line that runs `bin/premarket`, `:wq`. Two installs must never number the same state.
-3. **Key, symbols and sinks.** The 8.x `keys.ini` has a `[databento]` line per venue; 20261214.3 takes one line, `key = db-...`, for all of them. `vim /root/Securities/conf/keys.ini`, write the key after `key =`, `:wq`. The symbol lists and the sinks carry over as they are:
+3. **Key, symbols and sinks.** The 8.x `keys.ini` has a `[databento]` line per venue; 20261216.1 takes one line, `key = db-...`, for all of them. `vim /root/Securities/conf/keys.ini`, write the key after `key =`, `:wq`. The symbol lists and the sinks carry over as they are:
 
    ```sh
    cp /home/ubuntu/BOD/conf/symbols/*.txt /root/Securities/conf/symbols/
@@ -237,7 +237,7 @@ Every later install writes `conf/` from the templates again, which points `[path
 
 ## Upgrade from 7.x
 
-Once per host, after the day's run and never between its steps. 20261214.3 continues the same tokens from the same data tree: nothing is renumbered.
+Once per host, after the day's run and never between its steps. 20261216.1 continues the same tokens from the same data tree: nothing is renumbered.
 
 1. **Install the release** (step 2). The 7.x install stays where it is until you remove it.
 2. **config.ini.** `vim /root/Securities/conf/config.ini` and carry over from the 7.x file:
@@ -249,8 +249,8 @@ Once per host, after the day's run and never between its steps. 20261214.3 conti
 5. **Migrate the state.** It takes a backup first, rewrites the head, every venue header and every `_sequence.json` as v8, and verifies that no token, free list or snapshot changed:
 
    ```sh
-   /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini migrate-state --dry-run --reason "upgrade to 20261214.3"
-   /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini migrate-state --reason "upgrade to 20261214.3"
+   /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini migrate-state --dry-run --reason "upgrade to 20261216.1"
+   /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini migrate-state --reason "upgrade to 20261216.1"
    /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini check-state
    ```
 
@@ -264,7 +264,7 @@ As with 8.x, every later install writes `conf/` from the templates again: copy t
 **To an earlier release:** run that release's installer as its own setup guide says. 20261214.2 and later delete everything and start over, like a first install. Up to 20261214.2, `keys.ini` is a `[databento]` section with a line per venue (`XNAS = db-...`, `XCBO = db-...`, `XCME = db-...`; the same key on each line works). 20261214.1 (a `.tar.gz`) keeps `conf/` and `state/` as they are but replaces `bin/`, and `bin/day.sh` goes with it; copy that back before the next scheduled run:
 
 ```sh
-cp /root/Securities_20261214.3/bin/day.sh /root/Securities/bin/day.sh
+cp /root/Securities_20261216.1/bin/day.sh /root/Securities/bin/day.sh
 chmod 755 /root/Securities/bin/day.sh
 ```
 

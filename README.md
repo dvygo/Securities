@@ -154,8 +154,8 @@ run picks up whatever has landed without disturbing what is already numbered.
 Install a release (see [deploy/SETUP.md](deploy/SETUP.md)), or build one:
 
 ```bash
-unzip Securities_20261214.3.zip
-cd Securities_20261214.3
+unzip Securities_20261216.1.zip
+cd Securities_20261216.1
 sudo ./install.sh       # deletes /root/Securities, conf/ and state/ included, then installs; ends with healthcheck.sh
 ```
 
@@ -164,7 +164,7 @@ one line `key = db-...` for every Databento venue, fill in the sinks, then creat
 the numbering state:
 
 ```bash
-/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --reason "install 20261214.3"
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --reason "install 20261216.1"
 ```
 
 `init-state` follows every install, because `install.sh` deleted the numbering
