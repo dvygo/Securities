@@ -1,44 +1,44 @@
 #!/bin/bash
-# /home/rawat/DEV-SETUP/ximc_daily.sh: the daily XIMC (MCX) run, Postgres plugin only.
+# /root/ximc_daily.sh: the daily XIMC (MCX) run on Securities 20261217.1 and later, Postgres plugin only.
 #
-#   /home/rawat/DEV-SETUP/ximc_daily.sh              the day is today in India
-#   /home/rawat/DEV-SETUP/ximc_daily.sh 20261106     any other day
+#   /root/ximc_daily.sh              the day is today in India
+#   /root/ximc_daily.sh 20261217     any other day
 #
-# PCG creates /home/rawat/DEV-SETUP/YYYYMMDD/ and places the day's BOD zip in it (one .zip, any
-# name). The script does four steps, in this order, and stops at the first one that fails.
-# Written out by hand for 20261106, they are:
+# Before it runs, the day's MCX zip (ZippedDownload.zip, or any other name, holding MCXScrips.bcp)
+# is placed in /root/Securities/state/data/YYYYMMDD/MCX/, the only .zip in that folder. The script
+# does four steps, in this order, and stops at the first one that fails. Written out by hand for
+# 20261217, they are:
 #
-# 1. Copy the zip to where premarket looks for it:
+# 1. Normalize XIMC from the zip's MCXScrips.bcp:
 #
-#      mkdir -p /home/rawat/DEV-SETUP/contracts/state/data/20261106/MCX
-#      cp /home/rawat/DEV-SETUP/20261106/ZippedDownload.zip /home/rawat/DEV-SETUP/contracts/state/data/20261106/MCX/
+#      /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini normalize --venue XIMC --date-dir 20261217 --only normalize-mcx-contract --reason "daily XIMC"
 #
-#    It refuses when /home/rawat/DEV-SETUP/20261106/ is missing or holds no .zip or more than one,
-#    and when .../state/data/20261106/MCX/ already holds a zip of another name (premarket refuses
-#    two). The same name is overwritten, so a corrected zip from PCG can be run again.
-#
-# 2. Normalize XIMC from the zip's MCXScrips.bcp:
-#
-#      /home/rawat/DEV-SETUP/contracts/bin/premarket --config=/home/rawat/DEV-SETUP/contracts/conf/config.ini normalize --venue XIMC --date-dir 20261106 --only normalize-mcx-contract --reason "daily XIMC"
-#
-#    It writes /home/rawat/DEV-SETUP/contracts/state/data/20261106/TRANSFORM/normalized/XIMC-MCX.parquet.
+#    It writes /root/Securities/state/data/20261217/TRANSFORM/normalized/XIMC-MCX.parquet.
 #    counterTokenV2 is MCX's own token from the file: no counter token is generated and the
 #    numbering state is not changed. --only normalize-mcx-contract skips the CSV export.
-#    premarket exits 0 even when it finds no zip or skips a bad one, so the script fails unless
+#    securities exits 0 even when it finds no zip or skips a bad one, so the script fails unless
 #    the output says "Wrote N rows to XIMC-MCX.parquet" and holds no CRITICAL line.
+#
+# 2. Check the tokens:
+#
+#      /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini check-tokens --venue XIMC --dates 20261217
+#
+#    "own tokens" (MCX's own, not numbered), every row has a token, each token fits in int32 and
+#    names one contract, and no other venue of the day uses it. Any FAIL stops the run before
+#    anything reaches Postgres. The report goes to /root/Securities/state/reports/.
 #
 # 3. Push to Postgres through the plugin sink only (no ClickHouse, no tokenmap):
 #
-#      /home/rawat/DEV-SETUP/contracts/bin/premarket --config=/home/rawat/DEV-SETUP/contracts/conf/config.ini load --venue XIMC --date-dir 20261106 --sink postgres-plugin-ximc
+#      /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini load --venue XIMC --date-dir 20261217 --sink postgres-plugin-ximc
 #
-#    It writes /home/rawat/DEV-SETUP/contracts/state/data/20261106/TRANSFORM/plugin/XIMC-MCX.parquet
-#    and upserts it on (token, trade_date) into the schema.table named in
-#    /home/rawat/DEV-SETUP/contracts/conf/sinks/postgres-plugin-ximc.ini. The script fails unless
-#    premarket exits 0 and reports "Upserted N rows" with N above 0.
+#    It writes /root/Securities/state/data/20261217/TRANSFORM/plugin/XIMC-MCX.parquet and upserts
+#    it on (token, trade_date) into the schema.table named in
+#    /root/Securities/conf/sinks/postgres-plugin-ximc.ini. The script fails unless securities
+#    exits 0 and reports "Upserted N rows" with N above 0.
 #
 # 4. Health check, with psql on the sink's database_url (never printed):
 #
-#      psql "<database_url>" -c "SELECT ... FROM <schema>.<table> WHERE trade_date = DATE '2026-11-06' AND exch = 'XIMC'"
+#      psql "<database_url>" -c "SELECT ... FROM <schema>.<table> WHERE trade_date = DATE '2026-12-17' AND exch = 'XIMC'"
 #
 #    It prints two result sets: the day's rows per segment, insttype and optiontype with the
 #    first and last expiry, and ten sample rows (futures first, nearest expiry first).
@@ -53,28 +53,26 @@
 #    the last earlier day in the table.
 #
 # Exit status: 0 when all four steps pass; 1 otherwise, and the last line says which and why.
-# Everything it prints also goes to /home/rawat/DEV-SETUP/contracts/state/logs/ximc_daily_YYYYMMDD_HHMMSS.log,
-# beside premarket's own logs. Run it as rawat, never as root or with sudo.
+# Everything it prints also goes to /root/Securities/state/logs/ximc_daily_YYYYMMDD_HHMMSS.log,
+# beside securities' own logs. Run it as root: Securities lives in /root/Securities.
 #
-# The folders come from config.ini's [paths] (data_dir, logs_dir, sinks_dir), read the way
-# premarket reads them; the full paths above are what they are on this host. Postgres is not in
-# config.ini: premarket's load reads it from the sink file
-# /home/rawat/DEV-SETUP/contracts/conf/sinks/postgres-plugin-ximc.ini, which must hold
+# Keep this script outside /root/Securities: every install.sh deletes that folder, conf/ and
+# state/ included. After every install, once, before the first run:
+#   - [venue.XIMC] in /root/Securities/conf/config.ini: feed = mcx and enabled = 1;
+#   - the sink file /root/Securities/conf/sinks/postgres-plugin-ximc.ini (chmod 600):
 #
-#   [sink]
-#   type         = postgres-plugin
-#   market       = XIMC
-#   venue_id     = 20
-#   database_url = postgres://USER:PASSWORD@HOST:5432/DATABASE?sslmode=disable
-#   schema       = public
-#   table        = contracts_ximc
-#   create_table = 0
+#       [sink]
+#       type         = postgres-plugin
+#       market       = XIMC
+#       venue_id     = 20
+#       database_url = postgres://USER:PASSWORD@HOST:5432/DATABASE?sslmode=disable
+#       schema       = public
+#       table        = resultset
+#       create_table = 0
 #
-# (create_table = 1 only when the table does not exist yet; chmod 600 the file.)
-#
-# Needs, once: [venue.XIMC] feed = mcx in /home/rawat/DEV-SETUP/contracts/conf/config.ini; the
-# sink file above; the numbering state (premarket init-state, already done on this host); psql
-# (sudo apt-get install -y postgresql-client).
+#     (create_table = 1 only when the table does not exist yet);
+#   - the state: /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --reason "install"
+# and psql once on the host (apt-get install -y postgresql-client).
 set -euo pipefail
 shopt -s nullglob nocaseglob
 
@@ -83,23 +81,25 @@ die() {
     exit 1
 }
 
-[ $# -le 1 ] || die "usage: /home/rawat/DEV-SETUP/ximc_daily.sh [YYYYMMDD]"
+[ $# -le 1 ] || die "usage: /root/ximc_daily.sh [YYYYMMDD]"
 DAY=${1:-$(TZ=Asia/Kolkata date +%Y%m%d)}
 [[ $DAY =~ ^20[0-9]{2}(0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01])$ ]] || die "not a day: $DAY (YYYYMMDD)"
-[ "$(id -u)" -ne 0 ] || die "run this as rawat, not as root or with sudo"
-command -v psql >/dev/null || die "psql is needed for the health check: sudo apt-get install -y postgresql-client"
-[ -x /home/rawat/DEV-SETUP/contracts/bin/premarket ] || die "no /home/rawat/DEV-SETUP/contracts/bin/premarket"
-[ -f /home/rawat/DEV-SETUP/contracts/conf/config.ini ] || die "no /home/rawat/DEV-SETUP/contracts/conf/config.ini"
-DATA=$(sed -n '/^\[paths\]/,/^\[/ s/^data_dir[[:space:]]*=[[:space:]]*\([^[:space:]#;]*\).*/\1/p' /home/rawat/DEV-SETUP/contracts/conf/config.ini)
-LOGS=$(sed -n '/^\[paths\]/,/^\[/ s/^logs_dir[[:space:]]*=[[:space:]]*\([^[:space:]#;]*\).*/\1/p' /home/rawat/DEV-SETUP/contracts/conf/config.ini)
-SINK=$(sed -n '/^\[paths\]/,/^\[/ s/^sinks_dir[[:space:]]*=[[:space:]]*\([^[:space:]#;]*\).*/\1/p' /home/rawat/DEV-SETUP/contracts/conf/config.ini)/postgres-plugin-ximc.ini
-[[ $DATA == /* && $LOGS == /* && $SINK == /* ]] ||
-    die "/home/rawat/DEV-SETUP/contracts/conf/config.ini: [paths] data_dir, logs_dir and sinks_dir must be absolute paths"
-sed -n '/^\[venue\.XIMC\]/,/^\[/p' /home/rawat/DEV-SETUP/contracts/conf/config.ini | grep -q '^feed[[:space:]]*=[[:space:]]*mcx' ||
-    die "/home/rawat/DEV-SETUP/contracts/conf/config.ini: set feed = mcx under [venue.XIMC]"
-if ! { [ -f "$SINK" ] && grep -q '^\[sink\]' "$SINK" && grep -q '^type[[:space:]]*=[[:space:]]*postgres-plugin' "$SINK" &&
-       grep -q '^market[[:space:]]*=[[:space:]]*XIMC' "$SINK"; }; then
-    die "$SINK must be the XIMC Postgres sink file: premarket's load reads Postgres from it, config.ini has no Postgres settings. Write it as:
+[ "$(id -u)" -eq 0 ] || die "run this as root: Securities lives in /root/Securities"
+command -v psql >/dev/null || die "psql is needed for the health check: apt-get install -y postgresql-client"
+[ -x /root/Securities/bin/securities ] || die "no /root/Securities/bin/securities: install Securities first"
+[ -f /root/Securities/conf/config.ini ] || die "no /root/Securities/conf/config.ini"
+sed -n '/^\[venue\.XIMC\]/,/^\[/p' /root/Securities/conf/config.ini | grep -q '^feed[[:space:]]*=[[:space:]]*mcx' ||
+    die "/root/Securities/conf/config.ini: set feed = mcx under [venue.XIMC] (feed = fyers numbers XIMC from the state instead of MCX's own tokens)"
+sed -n '/^\[venue\.XIMC\]/,/^\[/p' /root/Securities/conf/config.ini | grep -q '^enabled[[:space:]]*=[[:space:]]*1' ||
+    die "/root/Securities/conf/config.ini: set enabled = 1 under [venue.XIMC]"
+[ -d /root/Securities/state/data/_state ] ||
+    die "no state in /root/Securities/state/data/_state: after every install, run once
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --reason \"install\""
+if ! { [ -f /root/Securities/conf/sinks/postgres-plugin-ximc.ini ] &&
+       grep -q '^\[sink\]' /root/Securities/conf/sinks/postgres-plugin-ximc.ini &&
+       grep -q '^type[[:space:]]*=[[:space:]]*postgres-plugin' /root/Securities/conf/sinks/postgres-plugin-ximc.ini &&
+       grep -q '^market[[:space:]]*=[[:space:]]*XIMC' /root/Securities/conf/sinks/postgres-plugin-ximc.ini; }; then
+    die "/root/Securities/conf/sinks/postgres-plugin-ximc.ini must be the XIMC Postgres sink file. Write it as:
 
 [sink]
 type         = postgres-plugin
@@ -107,38 +107,31 @@ market       = XIMC
 venue_id     = 20
 database_url = postgres://USER:PASSWORD@HOST:5432/DATABASE?sslmode=disable
 schema       = public
-table        = contracts_ximc
+table        = resultset
 create_table = 0
 
-then chmod 600 $SINK (create_table = 1 only when the table does not exist yet)"
+then chmod 600 /root/Securities/conf/sinks/postgres-plugin-ximc.ini (create_table = 1 only when the table does not exist yet)"
 fi
-URL=$(sed -n 's/^database_url[[:space:]]*=[[:space:]]*//p' "$SINK" | sed 's/[[:space:]][#;].*$//; s/[[:space:]]*$//')
-SCHEMA=$(sed -n 's/^schema[[:space:]]*=[[:space:]]*\([A-Za-z0-9_]*\).*/\1/p' "$SINK")
-TABLE=$(sed -n 's/^table[[:space:]]*=[[:space:]]*\([A-Za-z0-9_]*\).*/\1/p' "$SINK")
-[ -n "$URL" ] && [ -n "$SCHEMA" ] && [ -n "$TABLE" ] || die "$SINK: database_url, schema and table must all be set"
+URL=$(sed -n 's/^database_url[[:space:]]*=[[:space:]]*//p' /root/Securities/conf/sinks/postgres-plugin-ximc.ini | sed 's/[[:space:]][#;].*$//; s/[[:space:]]*$//')
+SCHEMA=$(sed -n 's/^schema[[:space:]]*=[[:space:]]*\([A-Za-z0-9_]*\).*/\1/p' /root/Securities/conf/sinks/postgres-plugin-ximc.ini)
+TABLE=$(sed -n 's/^table[[:space:]]*=[[:space:]]*\([A-Za-z0-9_]*\).*/\1/p' /root/Securities/conf/sinks/postgres-plugin-ximc.ini)
+[ -n "$URL" ] && [ -n "$SCHEMA" ] && [ -n "$TABLE" ] ||
+    die "/root/Securities/conf/sinks/postgres-plugin-ximc.ini: database_url, schema and table must all be set"
 
-exec 9>"$LOGS/.ximc_daily.lock"
+mkdir -p /root/Securities/state/logs
+exec 9>/root/Securities/state/logs/.ximc_daily.lock
 flock -n 9 || die "another ximc_daily.sh is running"
-exec > >(tee -a "$LOGS/ximc_daily_${DAY}_$(date +%Y%m%d_%H%M%S).log") 2>&1
-echo "== XIMC $DAY, $(date '+%Y-%m-%d %H:%M:%S %Z')"
+exec > >(tee -a "/root/Securities/state/logs/ximc_daily_${DAY}_$(date +%Y%m%d_%H%M%S).log") 2>&1
+echo "== XIMC $DAY, $(date '+%Y-%m-%d %H:%M:%S %Z'), $(/root/Securities/bin/securities --version)"
+
+ZIPS=("/root/Securities/state/data/$DAY/MCX"/*.zip)
+[ ${#ZIPS[@]} -eq 1 ] ||
+    die "/root/Securities/state/data/$DAY/MCX/ must hold exactly one .zip (the day's ZippedDownload.zip), it holds ${#ZIPS[@]}"
+echo "  zip  ${ZIPS[0]} ($(stat -c %s "${ZIPS[0]}") bytes)"
 
 echo
-echo "== 1/4 copy the zip from /home/rawat/DEV-SETUP/$DAY/"
-[ -d "/home/rawat/DEV-SETUP/$DAY" ] || die "no /home/rawat/DEV-SETUP/$DAY: PCG has not placed the day's folder yet"
-ZIPS=("/home/rawat/DEV-SETUP/$DAY"/*.zip)
-[ ${#ZIPS[@]} -eq 1 ] || die "/home/rawat/DEV-SETUP/$DAY must hold exactly one .zip, it holds ${#ZIPS[@]}"
-mkdir -p "$DATA/$DAY/MCX"
-for z in "$DATA/$DAY/MCX"/*.zip; do
-    [ "$(basename "$z")" = "$(basename "${ZIPS[0]}")" ] ||
-        die "$DATA/$DAY/MCX already holds $(basename "$z"), and premarket refuses two zips: delete it if $(basename "${ZIPS[0]}") replaces it"
-done
-cp "${ZIPS[0]}" "$DATA/$DAY/MCX/"
-cmp -s "${ZIPS[0]}" "$DATA/$DAY/MCX/$(basename "${ZIPS[0]}")" || die "the copy differs from ${ZIPS[0]}"
-echo "  ${ZIPS[0]} -> $DATA/$DAY/MCX/ ($(stat -c %s "${ZIPS[0]}") bytes)"
-
-echo
-echo "== 2/4 normalize XIMC (MCX's own tokens, no counter token generated)"
-OUT=$(/home/rawat/DEV-SETUP/contracts/bin/premarket --config=/home/rawat/DEV-SETUP/contracts/conf/config.ini normalize --venue XIMC --date-dir "$DAY" --only normalize-mcx-contract --reason "ximc_daily.sh: $(basename "${ZIPS[0]}")" 2>&1) ||
+echo "== 1/4 normalize XIMC (MCX's own tokens, no counter token generated)"
+OUT=$(/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini normalize --venue XIMC --date-dir "$DAY" --only normalize-mcx-contract --reason "ximc_daily.sh: $(basename "${ZIPS[0]}")" 2>&1) ||
     { echo "$OUT"; die "normalize exited non-zero (above)"; }
 echo "$OUT"
 if grep -q CRITICAL <<< "$OUT"; then die "normalize skipped XIMC: $(grep -m1 CRITICAL <<< "$OUT" | sed 's/^ *//')"; fi
@@ -147,8 +140,15 @@ NORMALIZED=$(sed -n 's/.*Wrote \([0-9,]*\) rows to XIMC-MCX\.parquet.*/\1/p' <<<
 WARNINGS=$(grep WARNING <<< "$OUT" | sed 's/^ *WARNING: */normalize: /' || true)
 
 echo
+echo "== 2/4 check-tokens XIMC"
+OUT=$(/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini check-tokens --venue XIMC --dates "$DAY" 2>&1) ||
+    { echo "$OUT"; die "check-tokens failed (FAIL lines above): nothing was pushed to Postgres"; }
+echo "$OUT"
+grep -q "own tokens" <<< "$OUT" || die "check-tokens did not confirm MCX's own tokens (above): nothing was pushed to Postgres"
+
+echo
 echo "== 3/4 push to Postgres, postgres-plugin-ximc only ($SCHEMA.$TABLE)"
-OUT=$(/home/rawat/DEV-SETUP/contracts/bin/premarket --config=/home/rawat/DEV-SETUP/contracts/conf/config.ini load --venue XIMC --date-dir "$DAY" --sink postgres-plugin-ximc 2>&1) ||
+OUT=$(/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini load --venue XIMC --date-dir "$DAY" --sink postgres-plugin-ximc 2>&1) ||
     { echo "$OUT"; die "load exited non-zero (above)"; }
 echo "$OUT"
 PLUGIN=$(sed -n 's/.*Wrote \([0-9]*\) rows to .*\/plugin\/XIMC-MCX\.parquet.*/\1/p' <<< "$OUT")
@@ -193,8 +193,9 @@ fi
 echo
 echo "== summary"
 echo "  zip         ${ZIPS[0]}"
-echo "  normalized  $NORMALIZED rows -> $DATA/$DAY/TRANSFORM/normalized/XIMC-MCX.parquet"
-echo "  plugin      $PLUGIN rows -> $DATA/$DAY/TRANSFORM/plugin/XIMC-MCX.parquet"
+echo "  normalized  $NORMALIZED rows -> /root/Securities/state/data/$DAY/TRANSFORM/normalized/XIMC-MCX.parquet"
+echo "  tokens      MCX's own (check-tokens passed)"
+echo "  plugin      $PLUGIN rows -> /root/Securities/state/data/$DAY/TRANSFORM/plugin/XIMC-MCX.parquet"
 echo "  postgres    $ROWS XIMC rows in $SCHEMA.$TABLE for $DAY ($UPSERTED upserted by this run)"
 if [ "$LAST" = - ]; then echo "  last day    none earlier in $SCHEMA.$TABLE"; else echo "  last day    ${LAST%%:*}, ${LAST##*:} rows"; fi
 if [ -n "$WARNINGS" ]; then sed '/^$/d; s/^/  WARNING     /' <<< "$WARNINGS"; fi
