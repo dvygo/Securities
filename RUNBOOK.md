@@ -397,13 +397,13 @@ downloads the release (the release repository is private): get the zip on your
 own machine, check it and copy it to the box's `/root`:
 
 ```bash
-gh release download v20261216.1 -R deshik-ux/securities -p Securities_20261216.1.zip -p SHA256SUMS
+gh release download v20261217.1 -R deshik-ux/securities -p Securities_20261217.1.zip -p SHA256SUMS
 sha256sum -c SHA256SUMS --ignore-missing
-scp Securities_20261216.1.zip SHA256SUMS root@192.168.1.131:/root/
+scp Securities_20261217.1.zip SHA256SUMS root@192.168.1.131:/root/
 ```
 
-`sha256sum` must print `Securities_20261216.1.zip: OK`. The release page,
-https://github.com/deshik-ux/securities/releases/tag/v20261216.1, has the same
+`sha256sum` must print `Securities_20261217.1.zip: OK`. The release page,
+https://github.com/deshik-ux/securities/releases/tag/v20261217.1, has the same
 two files under Assets. Then, on the box as root: save `conf/`, install, copy
 `conf/` back, create the state again and check:
 
@@ -413,17 +413,17 @@ rm -rf /root/securities-conf-saved
 cp -a /root/Securities/conf /root/securities-conf-saved
 cd /root
 sha256sum -c SHA256SUMS --ignore-missing
-unzip Securities_20261216.1.zip
-cd Securities_20261216.1
+unzip Securities_20261217.1.zip
+cd Securities_20261217.1
 sudo ./install.sh
 cp -a /root/securities-conf-saved/. /root/Securities/conf/
 chmod 600 /root/Securities/conf/keys.ini
-/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --reason "install 20261216.1"
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --reason "install 20261217.1"
 /root/Securities/healthcheck.sh
 ```
 
 The health check must end with `0 FAIL`. For a later release, write its
-version in place of `20261216.1`.
+version in place of `20261217.1`.
 
 From 20261214.2 or earlier, the saved `keys.ini` has a line per venue under
 `[databento]`, which 20261214.3 and later refuse. After the `cp -a` line,

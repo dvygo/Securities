@@ -34,10 +34,10 @@ The host never downloads the release: the release repository is private, and the
 
 **On your machine**, signed in to GitHub with access to `deshik-ux/securities`:
 
-1. Open the [release page](https://github.com/deshik-ux/securities/releases/tag/v20261216.1) and, under **Assets**, download `Securities_20261216.1.zip` and `SHA256SUMS`. Or, with `gh`:
+1. Open the [release page](https://github.com/deshik-ux/securities/releases/tag/v20261217.1) and, under **Assets**, download `Securities_20261217.1.zip` and `SHA256SUMS`. Or, with `gh`:
 
    ```sh
-   gh release download v20261216.1 -R deshik-ux/securities -p Securities_20261216.1.zip -p SHA256SUMS
+   gh release download v20261217.1 -R deshik-ux/securities -p Securities_20261217.1.zip -p SHA256SUMS
    ```
 
 2. In the folder the two files are in, check the zip:
@@ -46,12 +46,12 @@ The host never downloads the release: the release repository is private, and the
    sha256sum -c SHA256SUMS --ignore-missing
    ```
 
-   It must print `Securities_20261216.1.zip: OK`.
+   It must print `Securities_20261217.1.zip: OK`.
 
 3. Copy both files into the host's `/root`. For the host 192.168.1.150:
 
    ```sh
-   scp Securities_20261216.1.zip SHA256SUMS root@192.168.1.150:/root/
+   scp Securities_20261217.1.zip SHA256SUMS root@192.168.1.150:/root/
    ```
 
    For 192.168.1.131, write `root@192.168.1.131:/root/` instead.
@@ -65,20 +65,20 @@ The host never downloads the release: the release repository is private, and the
    sha256sum -c SHA256SUMS --ignore-missing
    ```
 
-   It must print `Securities_20261216.1.zip: OK` again.
+   It must print `Securities_20261217.1.zip: OK` again.
 
 5. Unzip it and run the installer:
 
    ```sh
    cd /root
-   unzip Securities_20261216.1.zip
-   cd Securities_20261216.1
+   unzip Securities_20261217.1.zip
+   cd Securities_20261217.1
    sudo ./install.sh
    ```
 
    If `unzip` asks `replace ...?`, the folder is there from an earlier try: type `A` (all).
 
-The zip holds one folder, `Securities_20261216.1/`, and `install.sh` is in it. Unzip it anywhere outside `/root/Securities` (`/root`, as above), go into the folder and run `sudo ./install.sh` there. It takes no arguments.
+The zip holds one folder, `Securities_20261217.1/`, and `install.sh` is in it. Unzip it anywhere outside `/root/Securities` (`/root`, as above), go into the folder and run `sudo ./install.sh` there. It takes no arguments.
 
 **`install.sh` deletes `/root/Securities` first, every time, with everything in it.** Then it installs the release into a new `/root/Securities`, with `conf/` written from the templates and `state/` empty. It touches nothing outside `/root/Securities`: no `ldconfig`, nothing in `/usr`, and root's crontab stays as it is.
 
@@ -93,11 +93,11 @@ Before it deletes anything it checks the folder it runs from and the host. It st
 It prints an `ok:` line for each step, then runs the health check ([step 8](#8-schedule-then-the-health-check)), whose `todo:` lines are what is left to do. A first install on a new host prints:
 
 ```text
-ok:   this folder: securities 20261216.1, 7 libraries in lib/, runs on this host
+ok:   this folder: securities 20261217.1, 7 libraries in lib/, runs on this host
 ok:   no old /root/Securities to delete
-ok:   installed securities 20261216.1 in /root/Securities: 70 files, conf/ from the templates, state/ empty
+ok:   installed securities 20261217.1 in /root/Securities: 70 files, conf/ from the templates, state/ empty
 
-ok:   version: securities 20261216.1 (...)
+ok:   version: securities 20261217.1 (...)
 ok:   libraries: 7 from /root/Securities/lib, the rest from glibc 2.35
 ok:   files: bin/ 0755, lib/ 0644, conf/keys.ini 0600, all root
 todo: keys: conf/keys.ini has no key yet; ...
@@ -170,8 +170,8 @@ A key a sink type does not know is an error, so a typo is caught on the first `l
 `normalize` and `load` refuse to run without it: `/root/Securities/state/data/_state/`. `install.sh` deletes it with the rest of `/root/Securities`, so after every install create it again:
 
 ```sh
-/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --dry-run --reason "install 20261216.1"
-/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --reason "install 20261216.1"
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --dry-run --reason "install 20261217.1"
+/root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --reason "install 20261217.1"
 ```
 
 The tokens start again from the beginning: a contract can get a different token than it had before the install, and the next `load` delivers the new ones.
@@ -224,7 +224,7 @@ A later release installs like the first, and steps 3 to 8 follow it again: `inst
 
 Read the new release's CHANGELOG first: a change to `config.ini` or `keys.ini` is listed there, and the saved files need the same change. From 20261214.2 or earlier to 20261214.3 or later, the saved `keys.ini` has a line per venue under `[databento]`: replace its content with the one line `key = db-...` (step 3) before anything else, because every command that is given `--keys` refuses the old file.
 
-From 20261214.3 to 20261216.1 (for a later release, the same steps with its version):
+From 20261216.1 to 20261217.1 (for a later release, the same steps with its version):
 
 1. **On your machine:** download, check and copy the zip: [step 2](#2-install), points 1 to 3.
 2. **On the host, as root:** save `conf/`, which holds your key, config, sinks and symbol lists:
@@ -245,7 +245,7 @@ From 20261214.3 to 20261216.1 (for a later release, the same steps with its vers
 5. Create the numbering state again (step 6). The tokens start again from the beginning:
 
    ```sh
-   /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --reason "install 20261216.1"
+   /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini init-state --reason "install 20261217.1"
    ```
 
    Skip this on a host whose `config.ini` keeps its state outside `/root/Securities`, an 8.x or 7.x tree (below), such as `/home/ubuntu/BOD/state` on 192.168.1.150: `install.sh` never touches that tree, the saved `config.ini` points at it again, and `init-state` refuses there because a state exists. `grep data_dir /root/Securities/conf/config.ini` shows which: `/root/Securities/state/data` is the state the install deleted.
@@ -259,11 +259,11 @@ From 20261214.3 to 20261216.1 (for a later release, the same steps with its vers
 
 ## Upgrade from 8.x
 
-8.x installed into a directory you chose (`/home/ubuntu/BOD` on the hosts that run 8.1.0, `/opt/securities` for 8.0.0) and ran as that directory's account, with the program at `bin/premarket`. 20261216.1 installs beside it into `/root/Securities` and leaves the 8.x directory alone. The numbering state is the same v8: no migration, and nothing is renumbered. Once, after the day's run and never between its steps. The steps below use `/home/ubuntu/BOD` as the 8.x directory; write yours in its place.
+8.x installed into a directory you chose (`/home/ubuntu/BOD` on the hosts that run 8.1.0, `/opt/securities` for 8.0.0) and ran as that directory's account, with the program at `bin/premarket`. 20261217.1 installs beside it into `/root/Securities` and leaves the 8.x directory alone. The numbering state is the same v8: no migration, and nothing is renumbered. Once, after the day's run and never between its steps. The steps below use `/home/ubuntu/BOD` as the 8.x directory; write yours in its place.
 
-1. **Install 20261216.1** as in step 2.
+1. **Install 20261217.1** as in step 2.
 2. **Stop the 8.x schedule.** `crontab -u ubuntu -e`, put `#` in front of every line that runs `bin/premarket`, `:wq`. Two installs must never number the same state.
-3. **Key, symbols and sinks.** The 8.x `keys.ini` has a `[databento]` line per venue; 20261216.1 takes one line, `key = db-...`, for all of them. `vim /root/Securities/conf/keys.ini`, write the key after `key =`, `:wq`. The symbol lists and the sinks carry over as they are:
+3. **Key, symbols and sinks.** The 8.x `keys.ini` has a `[databento]` line per venue; 20261217.1 takes one line, `key = db-...`, for all of them. `vim /root/Securities/conf/keys.ini`, write the key after `key =`, `:wq`. The symbol lists and the sinks carry over as they are:
 
    ```sh
    cp /home/ubuntu/BOD/conf/symbols/*.txt /root/Securities/conf/symbols/
@@ -285,7 +285,7 @@ Every later install writes `conf/` from the templates again, which points `[path
 
 ## Upgrade from 7.x
 
-Once per host, after the day's run and never between its steps. 20261216.1 continues the same tokens from the same data tree: nothing is renumbered.
+Once per host, after the day's run and never between its steps. 20261217.1 continues the same tokens from the same data tree: nothing is renumbered.
 
 1. **Install the release** (step 2). The 7.x install stays where it is until you remove it.
 2. **config.ini.** `vim /root/Securities/conf/config.ini` and carry over from the 7.x file:
@@ -297,8 +297,8 @@ Once per host, after the day's run and never between its steps. 20261216.1 conti
 5. **Migrate the state.** It takes a backup first, rewrites the head, every venue header and every `_sequence.json` as v8, and verifies that no token, free list or snapshot changed:
 
    ```sh
-   /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini migrate-state --dry-run --reason "upgrade to 20261216.1"
-   /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini migrate-state --reason "upgrade to 20261216.1"
+   /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini migrate-state --dry-run --reason "upgrade to 20261217.1"
+   /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini migrate-state --reason "upgrade to 20261217.1"
    /root/Securities/bin/securities --config=/root/Securities/conf/config.ini --keys=/root/Securities/conf/keys.ini check-state
    ```
 
@@ -312,7 +312,7 @@ As with 8.x, every later install writes `conf/` from the templates again: copy t
 **To an earlier release:** run that release's installer as its own setup guide says. 20261214.2 and later delete everything and start over, like a first install. Up to 20261214.2, `keys.ini` is a `[databento]` section with a line per venue (`XNAS = db-...`, `XCBO = db-...`, `XCME = db-...`; the same key on each line works). 20261214.1 (a `.tar.gz`) keeps `conf/` and `state/` as they are but replaces `bin/`, and `bin/day.sh` goes with it; copy that back before the next scheduled run:
 
 ```sh
-cp /root/Securities_20261216.1/bin/day.sh /root/Securities/bin/day.sh
+cp /root/Securities_20261217.1/bin/day.sh /root/Securities/bin/day.sh
 chmod 755 /root/Securities/bin/day.sh
 ```
 
