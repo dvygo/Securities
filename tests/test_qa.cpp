@@ -83,6 +83,24 @@ TEST_CASE("check-tokens: a venue's tokens are disjoint from every other venue's"
     }
 }
 
+TEST_CASE("check-tokens: feed = mcx carries MCX's own tokens, with no manifest") {
+    Box box;
+    init();
+    std::string venues = fixture::default_venues();
+    const std::string fyers = "[venue.XIMC]\nfeed = fyers\n";
+    venues.replace(venues.find(fyers), fyers.size(), "[venue.XIMC]\nfeed = mcx\n");
+    box.write_config(venues);
+    write_normalized("20260926", "XIMC", {{"GOLD26DECFUT", 559933}, {"CRUDEOIL26DECFUT", 576264}});
+    auto checks = qa::token_checks({"20260926"}, "XIMC");
+    CHECK(hard_failures(checks).empty());
+    CHECK(has_check(checks, "own tokens"));
+    CHECK_FALSE(has_check(checks, "manifest present"));
+    CHECK(has_check(checks, "venues disjoint"));
+
+    box.write_config(fixture::default_venues());
+    CHECK(any_contains(hard_failures(qa::token_checks({"20260926"}, "XIMC")), "manifest present"));
+}
+
 TEST_CASE("check-state: passes after normal runs, fails with no state") {
     {
         Box box;

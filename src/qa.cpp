@@ -12,6 +12,7 @@
 #include "premarket/config.hpp"
 #include "premarket/log.hpp"
 #include "premarket/normalize/counter_token.hpp"
+#include "premarket/normalize/mcx_contract.hpp"
 #include "premarket/normalize/state.hpp"
 #include "premarket/parquet_io.hpp"
 #include "premarket/paths.hpp"
@@ -322,6 +323,12 @@ std::vector<Check> token_day(const std::string& date_dir, const std::set<std::st
         checks.push_back({date_dir, mic, "one-to-one", pairs.size() == scripts.size() && scripts.size() == tokens.size(),
                           cz(pairs.size()) + " distinct pair(s), " + cz(scripts.size()) + " script(s), " + cz(tokens.size()) + " token(s)"});
         for (const auto& [s, t] : pairs) seen_tokens[mic].insert(t);
+        if (cfg->feed == mcx_contract::FEED) {
+            checks.push_back({date_dir, mic, "own tokens", true,
+                              "feed = " + cfg->feed + ": counterTokenV2 is MCX's own token from its contract file; "
+                              "the numbering state does not number " + mic});
+            continue;
+        }
         std::optional<counter_token::VenueEntry> e;
         if (auto it = entries.find(mic); it != entries.end()) e = it->second;
         for (auto& ch : check_manifest(date_dir, mic, *cfg, pairs, e)) checks.push_back(ch);

@@ -12,6 +12,12 @@
 //   - two tokens swapped in a normalized file with no recorded exception fail "stable"
 //   - check-tokens runs for one venue, and still holds it against every other venue's
 //     normalized file of the day: "venues disjoint" fails on both sides of a shared token
+//   - XIMC on feed = mcx is not numbered: normalize copies MCX's own token from MCXScrips.bcp
+//     into counterTokenV2 and never writes XIMC into the manifest, so "manifest present" (and
+//     the fill checks) would fail every day for nothing. That venue gets an "own tokens" pass
+//     instead; populated, numeric int32, one-to-one and "venues disjoint" still run on it.
+//     The same file under a numbered feed (fyers) still fails "manifest present". Until
+//     20261217.1 check-tokens failed every feed = mcx day this way (ximc_daily.sh never ran it)
 //
 // check-state reads the head and the run log:
 //   - it passes after normal runs
