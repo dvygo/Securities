@@ -1,8 +1,8 @@
 #!/bin/bash
-# /root/ximc_daily.sh: the daily XIMC (MCX) run on Securities 20261217.1 and later, Postgres plugin only.
+# /root/AlgoFusion/ximc_daily.sh: the daily XIMC (MCX) run on Securities 20261217.1 and later, Postgres plugin only.
 #
-#   /root/ximc_daily.sh              the day is today in India
-#   /root/ximc_daily.sh 20261217     any other day
+#   /root/AlgoFusion/ximc_daily.sh             the day is today in India
+#   /root/AlgoFusion/ximc_daily.sh 20261217    any other day
 #
 # Before it runs, the day's MCX zip (ZippedDownload.zip, or any other name, holding MCXScrips.bcp)
 # is placed in /root/Securities/state/data/YYYYMMDD/MCX/, the only .zip in that folder. The script
@@ -56,8 +56,8 @@
 # Everything it prints also goes to /root/Securities/state/logs/ximc_daily_YYYYMMDD_HHMMSS.log,
 # beside securities' own logs. Run it as root: Securities lives in /root/Securities.
 #
-# Keep this script outside /root/Securities: every install.sh deletes that folder, conf/ and
-# state/ included. After every install, once, before the first run:
+# Keep this script in /root/AlgoFusion, outside /root/Securities: every install.sh deletes
+# that folder, conf/ and state/ included. After every install, once, before the first run:
 #   - [venue.XIMC] in /root/Securities/conf/config.ini: feed = mcx and enabled = 1;
 #   - the sink file /root/Securities/conf/sinks/postgres-plugin-ximc.ini (chmod 600):
 #
@@ -81,7 +81,7 @@ die() {
     exit 1
 }
 
-[ $# -le 1 ] || die "usage: /root/ximc_daily.sh [YYYYMMDD]"
+[ $# -le 1 ] || die "usage: /root/AlgoFusion/ximc_daily.sh [YYYYMMDD]"
 DAY=${1:-$(TZ=Asia/Kolkata date +%Y%m%d)}
 [[ $DAY =~ ^20[0-9]{2}(0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01])$ ]] || die "not a day: $DAY (YYYYMMDD)"
 [ "$(id -u)" -eq 0 ] || die "run this as root: Securities lives in /root/Securities"
